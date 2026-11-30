@@ -1,4 +1,3 @@
-
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -7,6 +6,9 @@ namespace BoardingHouseGUI
 {
     class DashboardForm : Form
     {
+        // Field so the sidebar buttons can load pages into it
+        private Panel contentPanel = null!;
+
         public DashboardForm()
         {
             Text = "Boarding House Management System";
@@ -148,6 +150,15 @@ namespace BoardingHouseGUI
             btnUnpaidBalances.ForeColor = Color.White;
             btnUnpaidBalances.Cursor = Cursors.Hand;
 
+            // ---------- Button Clicks (load pages into the content panel) ----------
+            btnDashboard.Click += (s, e) => contentPanel.Controls.Clear();
+            btnAddRoom.Click += (s, e) => AddRoomPage.Show(contentPanel);
+            btnAddTenant.Click += (s, e) => AddTenantPage.Show(contentPanel);
+            btnPayment.Click += (s, e) => RecordPaymentPage.Show(contentPanel);
+            btnMoveOut.Click += (s, e) => MoveOutPage.Show(contentPanel);
+            btnRoomOccupancy.Click += (s, e) => RoomOccupancyPage.Show(contentPanel);
+            btnUnpaidBalances.Click += (s, e) => UnpaidBalancesPage.Show(contentPanel);
+
             // ---------- Add Buttons to Sidebar ----------
             buttonBar.Controls.Add(mainMenuTitle);
             buttonBar.Controls.Add(btnDashboard);
@@ -185,7 +196,7 @@ namespace BoardingHouseGUI
             sidebar.Controls.Add(logoutPanel);
 
             // ---------- Main Content Panel ----------
-            Panel contentPanel = new Panel();
+            contentPanel = new Panel();
             contentPanel.Dock = DockStyle.Fill;
             contentPanel.BackColor = Color.FromArgb(218, 215, 205);
             contentPanel.Padding = new Padding(30);
