@@ -116,48 +116,13 @@ namespace BoardingHouseGUI
             btnMoveOut.BackColor = Color.FromArgb(58, 90, 64);
             btnMoveOut.ForeColor = Color.White;
             btnMoveOut.Cursor = Cursors.Hand;
-
-            // ---------- Management Title ----------
-            Label managementTitle = new Label();
-            managementTitle.Text = "MANAGEMENT";
-            managementTitle.Size = new Size(220, 40);
-            managementTitle.Margin = new Padding(0, 15, 0, 5);
-            managementTitle.Font = new Font("Segoe UI Semibold", 10);
-            managementTitle.ForeColor = Color.FromArgb(190, 205, 193);
-            managementTitle.TextAlign = ContentAlignment.MiddleLeft;
-
-            // ---------- Room Occupancy Button ----------
-            Button btnRoomOccupancy = new Button();
-            btnRoomOccupancy.Text = "Room Occupancy";
-            btnRoomOccupancy.Size = new Size(220, 65);
-            btnRoomOccupancy.Margin = new Padding(0, 0, 0, 10);
-            btnRoomOccupancy.Font = new Font("Georgia", 14);
-            btnRoomOccupancy.FlatStyle = FlatStyle.Flat;
-            btnRoomOccupancy.FlatAppearance.BorderSize = 0;
-            btnRoomOccupancy.BackColor = Color.FromArgb(58, 90, 64);
-            btnRoomOccupancy.ForeColor = Color.White;
-            btnRoomOccupancy.Cursor = Cursors.Hand;
-
-            // ---------- Unpaid Balances Button ----------
-            Button btnUnpaidBalances = new Button();
-            btnUnpaidBalances.Text = "Unpaid Balances";
-            btnUnpaidBalances.Size = new Size(220, 65);
-            btnUnpaidBalances.Margin = new Padding(0, 0, 0, 10);
-            btnUnpaidBalances.Font = new Font("Georgia", 14);
-            btnUnpaidBalances.FlatStyle = FlatStyle.Flat;
-            btnUnpaidBalances.FlatAppearance.BorderSize = 0;
-            btnUnpaidBalances.BackColor = Color.FromArgb(58, 90, 64);
-            btnUnpaidBalances.ForeColor = Color.White;
-            btnUnpaidBalances.Cursor = Cursors.Hand;
-
+ 
             // ---------- Button Clicks (load pages into the content panel) ----------
             btnDashboard.Click += (s, e) => contentPanel.Controls.Clear();
             btnAddRoom.Click += (s, e) => AddRoomPage.Show(contentPanel);
             btnAddTenant.Click += (s, e) => AddTenantPage.Show(contentPanel);
             btnPayment.Click += (s, e) => RecordPaymentPage.Show(contentPanel);
             btnMoveOut.Click += (s, e) => MoveOutPage.Show(contentPanel);
-            btnRoomOccupancy.Click += (s, e) => RoomOccupancyPage.Show(contentPanel);
-            btnUnpaidBalances.Click += (s, e) => UnpaidBalancesPage.Show(contentPanel);
 
             // ---------- Add Buttons to Sidebar ----------
             buttonBar.Controls.Add(mainMenuTitle);
@@ -166,10 +131,6 @@ namespace BoardingHouseGUI
             buttonBar.Controls.Add(btnAddTenant);
             buttonBar.Controls.Add(btnPayment);
             buttonBar.Controls.Add(btnMoveOut);
-
-            buttonBar.Controls.Add(managementTitle);
-            buttonBar.Controls.Add(btnRoomOccupancy);
-            buttonBar.Controls.Add(btnUnpaidBalances);
 
             // ---------- Logout Button ----------
             Panel logoutPanel = new Panel();
