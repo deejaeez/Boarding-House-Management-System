@@ -215,10 +215,10 @@ namespace BoardingHouseGUI
             lstRecent.Margin = new Padding(0);
 
             lstRecent.Columns.Add("Date", 130);
-            lstRecent.Columns.Add("Tenant", 200);
+            lstRecent.Columns.Add("Tenant", 280);
             lstRecent.Columns.Add("Amount", 130);
-            lstRecent.Columns.Add("For Month", 130);
-            lstRecent.Columns.Add("Method", 130);
+            lstRecent.Columns.Add("For Month", 150);
+            lstRecent.Columns.Add("Method", 150);
 
             Button btnDelete = OutlineButton("Delete Selected", Color.FromArgb(185, 60, 60), 160);
 

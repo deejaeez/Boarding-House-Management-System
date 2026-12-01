@@ -6,11 +6,18 @@ namespace BoardingHouseGUI
 {
     class DashboardForm : Form
     {
-        // Field so the sidebar buttons can load pages into it
         private Panel contentPanel = null!;
+        private LoginForm loginForm;
 
-        public DashboardForm()
+        public DashboardForm(LoginForm login)
         {
+            loginForm = login;
+            FormClosed += (s, e) =>
+            {
+                loginForm.ClearLoginFields();
+                loginForm.Show();
+            };
+
             Text = "Boarding House Management System";
             WindowState = FormWindowState.Maximized;
             BackColor = Color.FromArgb(218, 215, 205);
@@ -117,13 +124,12 @@ namespace BoardingHouseGUI
             btnMoveOut.ForeColor = Color.White;
             btnMoveOut.Cursor = Cursors.Hand;
 
-            // ---------- Button Clicks (load pages into the content panel) ----------
-            btnDashboard.Click += (s, e) => contentPanel.Controls.Clear();
+            // ---------- Button Clicks ----------
+            btnDashboard.Click += (s, e) => DashboardPage.Show(contentPanel);
             btnAddRoom.Click += (s, e) => AddRoomPage.Show(contentPanel);
             btnAddTenant.Click += (s, e) => AddTenantPage.Show(contentPanel);
             btnPayment.Click += (s, e) => RecordPaymentPage.Show(contentPanel);
             btnMoveOut.Click += (s, e) => MoveOutPage.Show(contentPanel);
-            btnDashboard.Click += (s, e) => DashboardPage.Show(contentPanel);
 
             // ---------- Add Buttons to Sidebar ----------
             buttonBar.Controls.Add(mainMenuTitle);
@@ -145,12 +151,25 @@ namespace BoardingHouseGUI
             btnLogout.Dock = DockStyle.Fill;
             btnLogout.Font = new Font("Georgia", 17);
             btnLogout.FlatStyle = FlatStyle.Flat;
-            btnLogout.FlatAppearance.BorderColor =
-                Color.FromArgb(163, 177, 138);
+            btnLogout.FlatAppearance.BorderColor = Color.FromArgb(163, 177, 138);
             btnLogout.FlatAppearance.BorderSize = 1;
             btnLogout.BackColor = Color.FromArgb(218, 215, 205);
             btnLogout.ForeColor = Color.FromArgb(52, 78, 65);
             btnLogout.Cursor = Cursors.Hand;
+
+            btnLogout.Click += (s, e) =>
+            {
+                DialogResult answer = MessageBox.Show(
+                    "Are you sure you want to log out?",
+                    "Log Out",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (answer == DialogResult.Yes)
+                {
+                    Close();
+                }
+            };
 
             logoutPanel.Controls.Add(btnLogout);
 
@@ -167,7 +186,6 @@ namespace BoardingHouseGUI
             // ---------- Main Layout ----------
             Panel mainLayout = new Panel();
             mainLayout.Dock = DockStyle.Fill;
-
             mainLayout.Controls.Add(contentPanel);
             mainLayout.Controls.Add(sidebar);
 

@@ -7,16 +7,6 @@ namespace BoardingHouseGUI
 {
     static class MoveOutPage
     {
-        static readonly Color Green      = Color.FromArgb(52, 78, 65);
-        static readonly Color GreenSoft  = Color.FromArgb(233, 240, 236);
-        static readonly Color PageBg     = Color.FromArgb(243, 246, 244);
-        static readonly Color CardBorder = Color.FromArgb(222, 229, 225);
-        static readonly Color Muted      = Color.FromArgb(115, 130, 122);
-        static readonly Color Danger     = Color.FromArgb(150, 70, 60);
-        static readonly Color DangerHover = Color.FromArgb(175, 85, 74);
-        static readonly Color DangerSoft = Color.FromArgb(251, 235, 235);
-
-        // Dropdown item: holds the tenant details
         class TenantItem
         {
             public int Id;
@@ -24,26 +14,29 @@ namespace BoardingHouseGUI
             public decimal Rent;
             public DateTime MoveIn;
 
-            public override string ToString() { return Name + "  (Room " + Room + ")"; }
+            public override string ToString()
+            {
+                return Name + "  (Room " + Room + ")";
+            }
         }
 
         public static void Show(Panel contentPanel)
         {
             contentPanel.Controls.Clear();
-            contentPanel.BackColor = PageBg;
+            contentPanel.BackColor = Color.FromArgb(243, 246, 244);
 
-            // ---------- Root layout: header row + body row ----------
+            // Root layout
             TableLayoutPanel root = new TableLayoutPanel();
             root.Dock = DockStyle.Fill;
             root.ColumnCount = 1;
             root.RowCount = 2;
             root.Padding = new Padding(40, 30, 40, 30);
-            root.BackColor = PageBg;
+            root.BackColor = Color.FromArgb(243, 246, 244);
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            // ---------- Header ----------
+            // Header
             FlowLayoutPanel header = new FlowLayoutPanel();
             header.Dock = DockStyle.Fill;
             header.FlowDirection = FlowDirection.TopDown;
@@ -54,25 +47,28 @@ namespace BoardingHouseGUI
             Label subtitle = new Label();
             subtitle.Text = "Move a tenant out, check any unpaid balance, and see who left recently.";
             subtitle.Font = new Font("Segoe UI", 10.5f);
-            subtitle.ForeColor = Muted;
+            subtitle.ForeColor = Color.FromArgb(115, 130, 122);
             subtitle.AutoSize = true;
             subtitle.Margin = new Padding(2, 2, 0, 0);
 
             header.Controls.Add(TitleLabel("Move Out", 26));
             header.Controls.Add(subtitle);
 
-            // ---------- Body: form card (left) + list card (right) ----------
+            // Body: move-out form on the left, history on the right
             TableLayoutPanel body = new TableLayoutPanel();
             body.Dock = DockStyle.Fill;
             body.ColumnCount = 2;
             body.RowCount = 1;
-            body.BackColor = PageBg;
+            body.BackColor = Color.FromArgb(243, 246, 244);
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
             body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            // ===== Form card =====
+            // Form card fits the height of its contents
             Panel formCard = MakeCard();
+            formCard.Dock = DockStyle.Top;
+            formCard.AutoSize = true;
+            formCard.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             formCard.Margin = new Padding(0, 0, 14, 0);
             formCard.AutoScroll = true;
 
@@ -87,16 +83,21 @@ namespace BoardingHouseGUI
             Label formTitle = TitleLabel("Tenant Move-out", 16);
             formTitle.Margin = new Padding(0, 0, 0, 4);
 
-            ComboBox cboTenant = Input(new ComboBox());
+            ComboBox cboTenant = new ComboBox();
+            cboTenant.Font = new Font("Segoe UI", 12);
+            cboTenant.Dock = DockStyle.Fill;
+            cboTenant.Margin = new Padding(0);
             cboTenant.DropDownStyle = ComboBoxStyle.DropDownList;
             LoadTenants(cboTenant);
 
-            // Info boxes (only visible once a tenant is picked)
-            Label lblInfo = InfoBox(Green, GreenSoft);
-            Label lblUnpaid = InfoBox(Danger, DangerSoft);
+            Label lblInfo = InfoBox(Color.FromArgb(52, 78, 65), Color.FromArgb(233, 240, 236));
+            Label lblUnpaid = InfoBox(Color.FromArgb(150, 70, 60), Color.FromArgb(251, 235, 235));
             lblUnpaid.Margin = new Padding(0, 10, 0, 0);
 
-            DateTimePicker dtpMoveOut = Input(new DateTimePicker());
+            DateTimePicker dtpMoveOut = new DateTimePicker();
+            dtpMoveOut.Font = new Font("Segoe UI", 12);
+            dtpMoveOut.Dock = DockStyle.Fill;
+            dtpMoveOut.Margin = new Padding(0);
             dtpMoveOut.Format = DateTimePickerFormat.Short;
 
             Button btnMoveOut = new Button();
@@ -104,30 +105,29 @@ namespace BoardingHouseGUI
             btnMoveOut.Font = new Font("Segoe UI Semibold", 11);
             btnMoveOut.AutoSize = false;
             btnMoveOut.Size = new Size(200, 44);
-            btnMoveOut.Anchor = AnchorStyles.Left;
+            btnMoveOut.Anchor = AnchorStyles.Right;
             btnMoveOut.Margin = new Padding(0, 24, 0, 0);
             btnMoveOut.FlatStyle = FlatStyle.Flat;
             btnMoveOut.FlatAppearance.BorderSize = 0;
-            btnMoveOut.BackColor = Danger;
+            btnMoveOut.BackColor = Color.FromArgb(150, 70, 60);
             btnMoveOut.ForeColor = Color.White;
             btnMoveOut.Cursor = Cursors.Hand;
-            btnMoveOut.MouseEnter += (s, e) => btnMoveOut.BackColor = DangerHover;
-            btnMoveOut.MouseLeave += (s, e) => btnMoveOut.BackColor = Danger;
 
             form.Controls.AddRange(new Control[] {
                 formTitle,
                 FieldLabel("Tenant"), cboTenant,
                 lblInfo, lblUnpaid,
                 FieldLabel("Move-out Date"), dtpMoveOut,
-                btnMoveOut });
+                btnMoveOut
+            });
 
-            // Hint when there are no active tenants
+            // Message when there are no active tenants
             if (cboTenant.Items.Count == 0)
             {
                 Label none = new Label();
                 none.Text = "No active tenants to move out.";
                 none.Font = new Font("Segoe UI", 9.5f);
-                none.ForeColor = Danger;
+                none.ForeColor = Color.FromArgb(150, 70, 60);
                 none.AutoSize = true;
                 none.Margin = new Padding(0, 6, 0, 0);
                 form.Controls.Add(none);
@@ -136,7 +136,7 @@ namespace BoardingHouseGUI
 
             formCard.Controls.Add(form);
 
-            // ===== List card (fills the right side) =====
+            // Recent move-outs history
             Panel listCard = MakeCard();
             listCard.Margin = new Padding(14, 0, 0, 0);
 
@@ -149,24 +149,8 @@ namespace BoardingHouseGUI
             listLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             listLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            TableLayoutPanel listHeader = new TableLayoutPanel();
-            listHeader.Dock = DockStyle.Fill;
-            listHeader.AutoSize = true;
-            listHeader.ColumnCount = 2;
-            listHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            listHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            listHeader.Margin = new Padding(0, 0, 0, 12);
-            listHeader.BackColor = Color.White;
-
-            Label lblCount = new Label();
-            lblCount.Font = new Font("Segoe UI", 10.5f);
-            lblCount.ForeColor = Muted;
-            lblCount.AutoSize = true;
-            lblCount.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
-            lblCount.Margin = new Padding(0, 0, 0, 3);
-
-            listHeader.Controls.Add(TitleLabel("Recent Move-outs", 16), 0, 0);
-            listHeader.Controls.Add(lblCount, 1, 0);
+            Label historyTitle = TitleLabel("Recent Move-outs", 16);
+            historyTitle.Margin = new Padding(0, 0, 0, 12);
 
             ListView lstRecent = new ListView();
             lstRecent.Dock = DockStyle.Fill;
@@ -179,32 +163,17 @@ namespace BoardingHouseGUI
             lstRecent.BackColor = Color.White;
             lstRecent.Margin = new Padding(0);
 
-            // Trick to make rows taller
-            ImageList rowHeight = new ImageList();
-            rowHeight.ImageSize = new Size(1, 42);
-            lstRecent.SmallImageList = rowHeight;
+            lstRecent.Columns.Add("Tenant", 350);
+            lstRecent.Columns.Add("Room", 230);
+            lstRecent.Columns.Add("Date Left", 260);
 
-            foreach (string col in new string[] { "Tenant", "Room", "Date Left" })
-                lstRecent.Columns.Add(col, 120);
-
-            // Make the columns stretch with the window
-            lstRecent.Resize += (s, e) =>
-            {
-                int w = lstRecent.ClientSize.Width;
-                if (w <= 0) return;
-
-                lstRecent.Columns[0].Width = (int)(w * 0.45);
-                lstRecent.Columns[1].Width = (int)(w * 0.22);
-                lstRecent.Columns[2].Width = w - lstRecent.Columns[0].Width - lstRecent.Columns[1].Width - 2;
-            };
-
-            listLayout.Controls.Add(listHeader, 0, 0);
+            listLayout.Controls.Add(historyTitle, 0, 0);
             listLayout.Controls.Add(lstRecent, 0, 1);
             listCard.Controls.Add(listLayout);
 
-            LoadRecent(lstRecent, lblCount);
+            LoadRecent(lstRecent);
 
-            // ---------- Show details and estimated unpaid balance ----------
+            // Show tenant details and estimated unpaid balance
             Action updateInfo = () =>
             {
                 TenantItem tenant = cboTenant.SelectedItem as TenantItem;
@@ -222,8 +191,12 @@ namespace BoardingHouseGUI
                 lblUnpaid.Text = unpaid > 0
                     ? "Estimated unpaid balance:  ₱" + unpaid.ToString("N2")
                     : "No unpaid balance.";
-                lblUnpaid.ForeColor = unpaid > 0 ? Danger : Green;
-                lblUnpaid.BackColor = unpaid > 0 ? DangerSoft : GreenSoft;
+                lblUnpaid.ForeColor = unpaid > 0
+                    ? Color.FromArgb(150, 70, 60)
+                    : Color.FromArgb(52, 78, 65);
+                lblUnpaid.BackColor = unpaid > 0
+                    ? Color.FromArgb(251, 235, 235)
+                    : Color.FromArgb(233, 240, 236);
 
                 lblInfo.Visible = true;
                 lblUnpaid.Visible = true;
@@ -232,7 +205,7 @@ namespace BoardingHouseGUI
             cboTenant.SelectedIndexChanged += (s, e) => updateInfo();
             dtpMoveOut.ValueChanged += (s, e) => updateInfo();
 
-            // ---------- Move out ----------
+            // Move out tenant
             btnMoveOut.Click += (s, e) =>
             {
                 TenantItem tenant = cboTenant.SelectedItem as TenantItem;
@@ -273,8 +246,7 @@ namespace BoardingHouseGUI
                     }
 
                     MessageBox.Show(tenant.Name + " has moved out. Room " + tenant.Room + " now has a free bed.");
-
-                    Show(contentPanel);        // reload the page so the lists refresh
+                    Show(contentPanel);
                 }
                 catch (Exception ex)
                 {
@@ -282,7 +254,7 @@ namespace BoardingHouseGUI
                 }
             };
 
-            // ---------- Assemble ----------
+            // Assemble the page
             body.Controls.Add(formCard, 0, 0);
             body.Controls.Add(listCard, 1, 0);
 
@@ -292,7 +264,6 @@ namespace BoardingHouseGUI
             contentPanel.Controls.Add(root);
         }
 
-        // ---------- Helpers ----------
         static Panel MakeCard()
         {
             Panel card = new Panel();
@@ -301,7 +272,7 @@ namespace BoardingHouseGUI
             card.Padding = new Padding(28);
             card.Paint += (s, e) =>
             {
-                using (Pen pen = new Pen(CardBorder))
+                using (Pen pen = new Pen(Color.FromArgb(222, 229, 225)))
                     e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
             };
             return card;
@@ -312,7 +283,7 @@ namespace BoardingHouseGUI
             Label lbl = new Label();
             lbl.Text = text;
             lbl.Font = new Font("Georgia", size, FontStyle.Italic);
-            lbl.ForeColor = Green;
+            lbl.ForeColor = Color.FromArgb(52, 78, 65);
             lbl.AutoSize = true;
             lbl.Margin = new Padding(0);
             return lbl;
@@ -324,21 +295,11 @@ namespace BoardingHouseGUI
             lbl.Text = text;
             lbl.AutoSize = true;
             lbl.Font = new Font("Segoe UI Semibold", 10);
-            lbl.ForeColor = Green;
+            lbl.ForeColor = Color.FromArgb(52, 78, 65);
             lbl.Margin = new Padding(0, 14, 0, 6);
             return lbl;
         }
 
-        // Common look for all the form inputs
-        static T Input<T>(T control) where T : Control
-        {
-            control.Font = new Font("Segoe UI", 12);
-            control.Dock = DockStyle.Fill;
-            control.Margin = new Padding(0);
-            return control;
-        }
-
-        // Coloured box for the tenant details and the unpaid balance
         static Label InfoBox(Color text, Color back)
         {
             Label lbl = new Label();
@@ -353,7 +314,6 @@ namespace BoardingHouseGUI
             return lbl;
         }
 
-        // Fills the dropdown with active tenants
         static void LoadTenants(ComboBox cbo)
         {
             try
@@ -388,38 +348,7 @@ namespace BoardingHouseGUI
             }
         }
 
-        // Estimated unpaid = (months from move-in to move-out x rent) - total paid
-        static decimal GetUnpaid(TenantItem tenant, DateTime moveOutDate)
-        {
-            int months = (moveOutDate.Year - tenant.MoveIn.Year) * 12
-                       + moveOutDate.Month - tenant.MoveIn.Month + 1;
-            if (months < 0) months = 0;
-
-            decimal owed = months * tenant.Rent;
-            decimal paid = 0;
-
-            try
-            {
-                using (MySqlConnection conn = Database.GetConnection())
-                {
-                    conn.Open();
-
-                    MySqlCommand cmd = new MySqlCommand(
-                        "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE tenant_id = @id", conn);
-                    cmd.Parameters.AddWithValue("@id", tenant.Id);
-                    paid = Convert.ToDecimal(cmd.ExecuteScalar());
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Database error: " + ex.Message);
-            }
-
-            return owed - paid;
-        }
-
-        // Last 10 tenants who moved out
-        static void LoadRecent(ListView list, Label countLabel)
+        static void LoadRecent(ListView list)
         {
             list.Items.Clear();
 
@@ -449,13 +378,41 @@ namespace BoardingHouseGUI
                         }
                     }
                 }
-
-                countLabel.Text = list.Items.Count + (list.Items.Count == 1 ? " tenant" : " tenants");
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Database error: " + ex.Message);
             }
         }
+
+        static decimal GetUnpaid(TenantItem tenant, DateTime moveOutDate)
+        {
+            int months = (moveOutDate.Year - tenant.MoveIn.Year) * 12
+                       + moveOutDate.Month - tenant.MoveIn.Month + 1;
+            if (months < 0) months = 0;
+
+            decimal owed = months * tenant.Rent;
+            decimal paid = 0;
+
+            try
+            {
+                using (MySqlConnection conn = Database.GetConnection())
+                {
+                    conn.Open();
+
+                    MySqlCommand cmd = new MySqlCommand(
+                        "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE tenant_id = @id", conn);
+                    cmd.Parameters.AddWithValue("@id", tenant.Id);
+                    paid = Convert.ToDecimal(cmd.ExecuteScalar());
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Database error: " + ex.Message);
+            }
+
+            return owed - paid;
+        }
+
     }
 }

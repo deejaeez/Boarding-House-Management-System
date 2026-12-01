@@ -25,6 +25,7 @@ namespace BoardingHouseGUI
                 Height = 120,
                 BackColor = Color.FromArgb(20, 60, 40)
             };
+
             header.Controls.Add(new Label
             {
                 Text = "MGQ Boarding House",
@@ -35,7 +36,10 @@ namespace BoardingHouseGUI
             });
 
             int w = 320;
-            Panel box = new Panel { Size = new Size(w, 260) };
+            Panel box = new Panel
+            {
+                Size = new Size(w, 260)
+            };
 
             Label sub = new Label
             {
@@ -56,6 +60,7 @@ namespace BoardingHouseGUI
                 AutoSize = false,
                 TextAlign = ContentAlignment.MiddleCenter
             };
+
             txtUser.Location = new Point(0, 85);
             txtUser.Width = w;
             txtUser.TextAlign = HorizontalAlignment.Center;
@@ -68,6 +73,7 @@ namespace BoardingHouseGUI
                 AutoSize = false,
                 TextAlign = ContentAlignment.MiddleCenter
             };
+
             txtPass.Location = new Point(0, 160);
             txtPass.Width = w;
             txtPass.TextAlign = HorizontalAlignment.Center;
@@ -84,12 +90,17 @@ namespace BoardingHouseGUI
                 Font = new Font("Georgia", 11, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
-                btnLogin.FlatAppearance.BorderSize = 0;
-                btnLogin.Click += BtnLogin_Click;
-                AcceptButton = btnLogin;
 
-                box.Controls.AddRange(new Control[] { sub, lblUser, txtUser, lblPass, txtPass, btnLogin });
+            btnLogin.FlatAppearance.BorderSize = 0;
+            btnLogin.Click += BtnLogin_Click;
+            AcceptButton = btnLogin;
 
+            box.Controls.Add(sub);
+            box.Controls.Add(lblUser);
+            box.Controls.Add(txtUser);
+            box.Controls.Add(lblPass);
+            box.Controls.Add(txtPass);
+            box.Controls.Add(btnLogin);
 
             void CenterBox()
             {
@@ -98,21 +109,28 @@ namespace BoardingHouseGUI
                     (ClientSize.Width - box.Width) / 2,
                     header.Height + (freeHeight - box.Height) / 2);
             }
-            CenterBox();
 
+            CenterBox();
             Controls.AddRange(new Control[] { header, box });
         }
+
+        public void ClearLoginFields()
+        {
+            txtUser.Clear();
+            txtPass.Clear();
+        }
+
         void BtnLogin_Click(object? sender, EventArgs e)
         {
             if (txtUser.Text == "admin" && txtPass.Text == "1234")
             {
+                DashboardForm dashboard = new DashboardForm(this);
                 Hide();
-                DashboardForm dash = new DashboardForm(); 
-                dash.FormClosed += (s, args) => Close();    
-                dash.Show();
+                dashboard.Show();
             }
             else
             {
+                ClearLoginFields();
                 MessageBox.Show("Access Denied!");
             }
         }
