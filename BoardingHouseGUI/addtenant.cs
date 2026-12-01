@@ -249,6 +249,22 @@ namespace BoardingHouseGUI
             lstTenants.Columns.Add("Monthly Rent", 140);
             lstTenants.Columns.Add("Move-in", 130);
 
+            // Divide the columns based on the available list width.
+            lstTenants.Resize += (s, e) =>
+            {
+                int width = lstTenants.ClientSize.Width - 4;
+
+                lstTenants.Columns[0].Width = (int)(width * 0.25);
+                lstTenants.Columns[1].Width = (int)(width * 0.12);
+                lstTenants.Columns[2].Width = (int)(width * 0.20);
+                lstTenants.Columns[3].Width = (int)(width * 0.20);
+                lstTenants.Columns[4].Width = width
+                    - lstTenants.Columns[0].Width
+                    - lstTenants.Columns[1].Width
+                    - lstTenants.Columns[2].Width
+                    - lstTenants.Columns[3].Width;
+            };
+
             Button btnDelete = OutlineButton("Delete Selected", Color.FromArgb(185, 60, 60), 160);
             btnDelete.Height = 44;
 
