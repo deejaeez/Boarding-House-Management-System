@@ -8,15 +8,6 @@ namespace BoardingHouseGUI
 {
     static class RecordPaymentPage
     {
-        static readonly Color Green      = Color.FromArgb(52, 78, 65);
-        static readonly Color GreenHover = Color.FromArgb(72, 104, 88);
-        static readonly Color GreenSoft  = Color.FromArgb(233, 240, 236);
-        static readonly Color PageBg     = Color.FromArgb(243, 246, 244);
-        static readonly Color CardBorder = Color.FromArgb(222, 229, 225);
-        static readonly Color Muted      = Color.FromArgb(115, 130, 122);
-        static readonly Color Danger     = Color.FromArgb(185, 60, 60);
-        static readonly Color DangerSoft = Color.FromArgb(251, 235, 235);
-
         // Dropdown item: holds the tenant details we need
         class TenantItem
         {
@@ -28,15 +19,6 @@ namespace BoardingHouseGUI
             public override string ToString() { return Name + "  (Room " + Room + ")"; }
         }
 
-        // Stored in each ListView row so we know which payment is selected
-        class PaymentRow
-        {
-            public int Id, TenantId;
-            public decimal Amount;
-            public DateTime PaidDate, Month;
-            public string Method;
-        }
-
         // Where a tenant stands for one month, including advance payments from earlier months
         class MonthStatus
         {
@@ -46,11 +28,10 @@ namespace BoardingHouseGUI
         public static void Show(Panel contentPanel)
         {
             contentPanel.Controls.Clear();
-            contentPanel.BackColor = PageBg;
+            contentPanel.BackColor = Color.FromArgb(243, 246, 244);
 
-            PaymentRow editing = null;     // null = adding, otherwise the payment being edited
-            bool loading = false;          // stops the events while we fill the form by code
-            MonthStatus status = null;     // balance details for the tenant + month on the form
+            bool loading = false;
+            MonthStatus status = null;
 
             // ---------- Root layout ----------
             TableLayoutPanel root = new TableLayoutPanel();
@@ -58,7 +39,7 @@ namespace BoardingHouseGUI
             root.ColumnCount = 1;
             root.RowCount = 2;
             root.Padding = new Padding(40, 30, 40, 30);
-            root.BackColor = PageBg;
+            root.BackColor = Color.FromArgb(243, 246, 244);
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -72,9 +53,9 @@ namespace BoardingHouseGUI
             header.Margin = new Padding(0, 0, 0, 20);
 
             Label subtitle = new Label();
-            subtitle.Text = "Log, edit, or remove a tenant's rent payment and keep track of the latest transactions.";
+            subtitle.Text = "Record a tenant's rent payment and keep track of the latest transactions.";
             subtitle.Font = new Font("Segoe UI", 10.5f);
-            subtitle.ForeColor = Muted;
+            subtitle.ForeColor = Color.FromArgb(115, 130, 122);
             subtitle.AutoSize = true;
             subtitle.Margin = new Padding(2, 2, 0, 0);
 
@@ -86,7 +67,7 @@ namespace BoardingHouseGUI
             body.Dock = DockStyle.Fill;
             body.ColumnCount = 2;
             body.RowCount = 1;
-            body.BackColor = PageBg;
+            body.BackColor = Color.FromArgb(243, 246, 244);
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
             body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -94,7 +75,6 @@ namespace BoardingHouseGUI
             // ===== Form card =====
             Panel formCard = MakeCard();
             formCard.Margin = new Padding(0, 0, 14, 0);
-            formCard.AutoScroll = true;
 
             TableLayoutPanel form = new TableLayoutPanel();
             form.Dock = DockStyle.Top;
@@ -107,11 +87,17 @@ namespace BoardingHouseGUI
             Label formTitle = TitleLabel("New Payment", 16);
             formTitle.Margin = new Padding(0, 0, 0, 4);
 
-            ComboBox cboTenant = Input(new ComboBox());
+            ComboBox cboTenant = new ComboBox();
+            cboTenant.Font = new Font("Segoe UI", 12);
+            cboTenant.Dock = DockStyle.Fill;
+            cboTenant.Margin = new Padding(0);
             cboTenant.DropDownStyle = ComboBoxStyle.DropDownList;
-            LoadTenantChoices(cboTenant, 0);
+            LoadTenantChoices(cboTenant);
 
-            DateTimePicker dtpMonth = Input(new DateTimePicker());
+            DateTimePicker dtpMonth = new DateTimePicker();
+            dtpMonth.Font = new Font("Segoe UI", 12);
+            dtpMonth.Dock = DockStyle.Fill;
+            dtpMonth.Margin = new Padding(0);
             dtpMonth.Format = DateTimePickerFormat.Custom;
             dtpMonth.CustomFormat = "MMMM yyyy";
             dtpMonth.ShowUpDown = true;
@@ -121,44 +107,46 @@ namespace BoardingHouseGUI
             lblBalance.Dock = DockStyle.Fill;
             lblBalance.AutoSize = true;
             lblBalance.Font = new Font("Segoe UI Semibold", 10.5f);
-            lblBalance.ForeColor = Green;
-            lblBalance.BackColor = GreenSoft;
+            lblBalance.ForeColor = Color.FromArgb(52, 78, 65);
+            lblBalance.BackColor = Color.FromArgb(233, 240, 236);
             lblBalance.Padding = new Padding(14, 10, 14, 10);
             lblBalance.Margin = new Padding(0, 14, 0, 0);
             lblBalance.Visible = false;
 
-            NumericUpDown numAmount = Input(new NumericUpDown());
+            NumericUpDown numAmount = new NumericUpDown();
+            numAmount.Font = new Font("Segoe UI", 12);
+            numAmount.Dock = DockStyle.Fill;
+            numAmount.Margin = new Padding(0);
             numAmount.Maximum = 1000000;
             numAmount.DecimalPlaces = 2;
             numAmount.Increment = 100;
             numAmount.ThousandsSeparator = true;
 
-            ComboBox cboMethod = Input(new ComboBox());
+            ComboBox cboMethod = new ComboBox();
+            cboMethod.Font = new Font("Segoe UI", 12);
+            cboMethod.Dock = DockStyle.Fill;
+            cboMethod.Margin = new Padding(0);
             cboMethod.DropDownStyle = ComboBoxStyle.DropDownList;
             cboMethod.Items.AddRange(new object[] { "Cash", "GCash", "Bank Transfer" });
             cboMethod.SelectedIndex = 0;
 
-            DateTimePicker dtpPaid = Input(new DateTimePicker());
+            DateTimePicker dtpPaid = new DateTimePicker();
+            dtpPaid.Font = new Font("Segoe UI", 12);
+            dtpPaid.Dock = DockStyle.Fill;
+            dtpPaid.Margin = new Padding(0);
             dtpPaid.Format = DateTimePickerFormat.Short;
 
-            // Buttons (Update and Cancel only show while editing)
+            // Save button
             Button btnSave = FilledButton("Save Payment");
-            Button btnUpdate = FilledButton("Update Payment");
-            btnUpdate.Visible = false;
-
-            Button btnCancel = OutlineButton("Cancel", Muted, PageBg, 110);
-            btnCancel.Height = 44;
-            btnCancel.Margin = new Padding(0);
-            btnCancel.Visible = false;
 
             FlowLayoutPanel formButtons = new FlowLayoutPanel();
-            formButtons.AutoSize = true;
+            formButtons.Dock = DockStyle.Fill;
+            formButtons.AutoSize = false;
             formButtons.WrapContents = false;
-            formButtons.FlowDirection = FlowDirection.LeftToRight;
-            formButtons.Anchor = AnchorStyles.Left;
-            formButtons.Margin = new Padding(0, 20, 0, 0);
+            formButtons.FlowDirection = FlowDirection.RightToLeft;
+            formButtons.Margin = new Padding(0);
             formButtons.BackColor = Color.White;
-            formButtons.Controls.AddRange(new Control[] { btnSave, btnUpdate, btnCancel });
+            formButtons.Controls.Add(btnSave);
 
             form.Controls.AddRange(new Control[] { formTitle, FieldLabel("Tenant"), cboTenant });
 
@@ -168,7 +156,7 @@ namespace BoardingHouseGUI
                 Label noTenants = new Label();
                 noTenants.Text = "No active tenants yet. Add a tenant first.";
                 noTenants.Font = new Font("Segoe UI", 9.5f);
-                noTenants.ForeColor = Danger;
+                noTenants.ForeColor = Color.FromArgb(185, 60, 60);
                 noTenants.AutoSize = true;
                 noTenants.Margin = new Padding(0, 6, 0, 0);
                 form.Controls.Add(noTenants);
@@ -178,10 +166,24 @@ namespace BoardingHouseGUI
                 FieldLabel("Payment for Month"), dtpMonth, lblBalance,
                 FieldLabel("Amount (₱)"), numAmount,
                 FieldLabel("Payment Method"), cboMethod,
-                FieldLabel("Date Paid"), dtpPaid,
-                formButtons });
+                FieldLabel("Date Paid"), dtpPaid });
 
-            formCard.Controls.Add(form);
+            Panel formContent = new Panel();
+            formContent.Dock = DockStyle.Fill;
+            formContent.AutoScroll = true;
+            formContent.Controls.Add(form);
+
+            TableLayoutPanel formCardLayout = new TableLayoutPanel();
+            formCardLayout.Dock = DockStyle.Fill;
+            formCardLayout.ColumnCount = 1;
+            formCardLayout.RowCount = 2;
+            formCardLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            formCardLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            formCardLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
+            formCardLayout.BackColor = Color.White;
+            formCardLayout.Controls.Add(formContent, 0, 0);
+            formCardLayout.Controls.Add(formButtons, 0, 1);
+            formCard.Controls.Add(formCardLayout);
 
             // ===== List card =====
             Panel listCard = MakeCard();
@@ -195,26 +197,10 @@ namespace BoardingHouseGUI
             listLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             listLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             listLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            listLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            listLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
 
-            TableLayoutPanel listHeader = new TableLayoutPanel();
-            listHeader.Dock = DockStyle.Fill;
-            listHeader.AutoSize = true;
-            listHeader.ColumnCount = 2;
-            listHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            listHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            listHeader.Margin = new Padding(0, 0, 0, 12);
-            listHeader.BackColor = Color.White;
-
-            Label lblCount = new Label();
-            lblCount.Font = new Font("Segoe UI", 10.5f);
-            lblCount.ForeColor = Muted;
-            lblCount.AutoSize = true;
-            lblCount.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
-            lblCount.Margin = new Padding(0, 0, 0, 3);
-
-            listHeader.Controls.Add(TitleLabel("Recent Payments", 16), 0, 0);
-            listHeader.Controls.Add(lblCount, 1, 0);
+            Label listTitle = TitleLabel("Recent Payments", 16);
+            listTitle.Margin = new Padding(0, 0, 0, 12);
 
             ListView lstRecent = new ListView();
             lstRecent.Dock = DockStyle.Fill;
@@ -228,48 +214,29 @@ namespace BoardingHouseGUI
             lstRecent.BackColor = Color.White;
             lstRecent.Margin = new Padding(0);
 
-            // Trick to make rows taller
-            ImageList rowHeight = new ImageList();
-            rowHeight.ImageSize = new Size(1, 42);
-            lstRecent.SmallImageList = rowHeight;
+            lstRecent.Columns.Add("Date", 130);
+            lstRecent.Columns.Add("Tenant", 200);
+            lstRecent.Columns.Add("Amount", 130);
+            lstRecent.Columns.Add("For Month", 130);
+            lstRecent.Columns.Add("Method", 130);
 
-            foreach (string col in new string[] { "Date", "Tenant", "Amount", "For Month", "Method" })
-                lstRecent.Columns.Add(col, 120);
-
-            // Make the columns stretch with the window
-            lstRecent.Resize += (s, e) =>
-            {
-                int w = lstRecent.ClientSize.Width;
-                if (w <= 0) return;
-
-                double[] share = { 0.20, 0.28, 0.18, 0.18 };
-                int used = 0;
-                for (int i = 0; i < 4; i++)
-                {
-                    lstRecent.Columns[i].Width = (int)(w * share[i]);
-                    used += lstRecent.Columns[i].Width;
-                }
-                lstRecent.Columns[4].Width = w - used - 2;
-            };
-
-            Button btnEdit = OutlineButton("Edit Selected", Green, GreenSoft, 150);
-            Button btnDelete = OutlineButton("Delete Selected", Danger, DangerSoft, 160);
+            Button btnDelete = OutlineButton("Delete Selected", Color.FromArgb(185, 60, 60), 160);
 
             FlowLayoutPanel listButtons = new FlowLayoutPanel();
             listButtons.Dock = DockStyle.Fill;
-            listButtons.AutoSize = true;
+            listButtons.AutoSize = false;
             listButtons.WrapContents = false;
-            listButtons.FlowDirection = FlowDirection.LeftToRight;
-            listButtons.Margin = new Padding(0, 14, 0, 0);
+            listButtons.FlowDirection = FlowDirection.RightToLeft;
+            listButtons.Margin = new Padding(0);
             listButtons.BackColor = Color.White;
-            listButtons.Controls.AddRange(new Control[] { btnEdit, btnDelete });
+            listButtons.Controls.Add(btnDelete);
 
-            listLayout.Controls.Add(listHeader, 0, 0);
+            listLayout.Controls.Add(listTitle, 0, 0);
             listLayout.Controls.Add(lstRecent, 0, 1);
             listLayout.Controls.Add(listButtons, 0, 2);
             listCard.Controls.Add(listLayout);
 
-            LoadRecent(lstRecent, lblCount);
+            LoadRecent(lstRecent);
 
             // ---------- Balance box ----------
             // Draws the box from the saved status + whatever amount is typed right now
@@ -286,8 +253,7 @@ namespace BoardingHouseGUI
                 DateTime month = new DateTime(dtpMonth.Value.Year, dtpMonth.Value.Month, 1);
 
                 string text = "Rent:  ₱" + tenant.Rent.ToString("N2") + "\n" +
-                              (editing == null ? "Paid this month:  " : "Paid (other payments):  ") +
-                              "₱" + status.Paid.ToString("N2") + "\n";
+                              "Paid this month:  ₱" + status.Paid.ToString("N2") + "\n";
 
                 if (status.CreditIn > 0)
                     text += "Advance from earlier months:  ₱" + status.CreditIn.ToString("N2") + "\n";
@@ -325,12 +291,12 @@ namespace BoardingHouseGUI
                 }
 
                 DateTime month = new DateTime(dtpMonth.Value.Year, dtpMonth.Value.Month, 1);
-                status = GetMonthStatus(tenant, month, editing == null ? 0 : editing.Id);
+                status = GetMonthStatus(tenant, month);
 
                 if (setAmount)
                 {
                     bool before = loading;
-                    loading = true;                // don't trigger the preview twice
+                    loading = true;
                     numAmount.Value = Math.Min(numAmount.Maximum, status.Balance);
                     loading = before;
                 }
@@ -338,74 +304,12 @@ namespace BoardingHouseGUI
                 ShowBalanceBox();
             }
 
-            cboTenant.SelectedIndexChanged += (s, e) => { if (!loading) UpdateBalance(editing == null); };
-            dtpMonth.ValueChanged += (s, e) => { if (!loading) UpdateBalance(editing == null); };
+            cboTenant.SelectedIndexChanged += (s, e) => { if (!loading) UpdateBalance(true); };
+            dtpMonth.ValueChanged += (s, e) => { if (!loading) UpdateBalance(true); };
             numAmount.ValueChanged += (s, e) => { if (!loading) ShowBalanceBox(); };
 
-            // ---------- Mode switching (add <-> edit) ----------
-            void ExitEditMode()
-            {
-                editing = null;
-                loading = true;
-
-                formTitle.Text = "New Payment";
-                btnSave.Visible = true;
-                btnUpdate.Visible = false;
-                btnCancel.Visible = false;
-
-                LoadTenantChoices(cboTenant, 0);
-                cboTenant.SelectedIndex = -1;
-                cboTenant.Enabled = true;
-
-                dtpMonth.Value = DateTime.Today;
-                dtpPaid.Value = DateTime.Today;
-                numAmount.Value = 0;
-                cboMethod.SelectedIndex = 0;
-
-                loading = false;
-                UpdateBalance(false);
-                lstRecent.SelectedItems.Clear();
-            }
-
-            void StartEdit()
-            {
-                if (lstRecent.SelectedItems.Count == 0)
-                {
-                    MessageBox.Show("Please select a payment from the list first.");
-                    return;
-                }
-
-                PaymentRow p = (PaymentRow)lstRecent.SelectedItems[0].Tag;
-
-                editing = p;
-                loading = true;
-
-                formTitle.Text = "Edit Payment";
-                btnSave.Visible = false;
-                btnUpdate.Visible = true;
-                btnCancel.Visible = true;
-
-                // Active tenants + this payment's tenant (even if they have moved out)
-                LoadTenantChoices(cboTenant, p.TenantId);
-                foreach (TenantItem t in cboTenant.Items)
-                    if (t.Id == p.TenantId) cboTenant.SelectedItem = t;
-                cboTenant.Enabled = false;      // a payment stays with its tenant
-
-                dtpMonth.Value = ClampDate(dtpMonth, p.Month);
-                dtpPaid.Value = ClampDate(dtpPaid, p.PaidDate);
-                numAmount.Value = Math.Max(numAmount.Minimum, Math.Min(numAmount.Maximum, p.Amount));
-
-                int idx = cboMethod.Items.IndexOf(p.Method);
-                if (idx < 0) idx = cboMethod.Items.Add(p.Method);
-                cboMethod.SelectedIndex = idx;
-
-                loading = false;
-                UpdateBalance(false);
-                numAmount.Focus();
-            }
-
-            // Checks the form before saving or updating. skipId = the payment being edited (0 when adding).
-            bool InputIsOk(TenantItem tenant, DateTime month, int skipId)
+            // Checks the form before saving.
+            bool InputIsOk(TenantItem tenant, DateTime month)
             {
                 if (tenant == null)
                 {
@@ -417,12 +321,8 @@ namespace BoardingHouseGUI
                     MessageBox.Show("Amount must be greater than 0.");
                     return false;
                 }
-                return ConfirmAdvance(numAmount.Value, GetMonthStatus(tenant, month, skipId), month);
+                return ConfirmAdvance(numAmount.Value, GetMonthStatus(tenant, month), month);
             }
-
-            btnEdit.Click += (s, e) => StartEdit();
-            lstRecent.DoubleClick += (s, e) => StartEdit();
-            btnCancel.Click += (s, e) => ExitEditMode();
 
             // ---------- Delete ----------
             btnDelete.Click += (s, e) =>
@@ -434,7 +334,7 @@ namespace BoardingHouseGUI
                 }
 
                 ListViewItem row = lstRecent.SelectedItems[0];
-                PaymentRow p = (PaymentRow)row.Tag;
+                int paymentId = Convert.ToInt32(row.Tag);
 
                 DialogResult answer = MessageBox.Show(
                     "Delete the " + row.SubItems[2].Text + " payment from " + row.SubItems[1].Text +
@@ -445,13 +345,17 @@ namespace BoardingHouseGUI
 
                 try
                 {
-                    Execute("DELETE FROM payments WHERE payment_id = @p0", p.Id);
+                    using (MySqlConnection conn = Database.GetConnection())
+                    {
+                        conn.Open();
+                        MySqlCommand delete = new MySqlCommand(
+                            "DELETE FROM payments WHERE payment_id = @id", conn);
+                        delete.Parameters.AddWithValue("@id", paymentId);
+                        delete.ExecuteNonQuery();
+                    }
 
-                    if (editing != null && editing.Id == p.Id)
-                        ExitEditMode();
-
-                    LoadRecent(lstRecent, lblCount);
-                    UpdateBalance(false);      // refresh the balance box without touching the Amount
+                    LoadRecent(lstRecent);
+                    UpdateBalance(false);
                 }
                 catch (Exception ex)
                 {
@@ -465,16 +369,26 @@ namespace BoardingHouseGUI
                 TenantItem tenant = cboTenant.SelectedItem as TenantItem;
                 DateTime month = new DateTime(dtpMonth.Value.Year, dtpMonth.Value.Month, 1);
 
-                if (!InputIsOk(tenant, month, 0)) return;
+                if (!InputIsOk(tenant, month)) return;
 
                 try
                 {
-                    Execute("INSERT INTO payments (tenant_id, amount, payment_date, month_covered, method) " +
-                            "VALUES (@p0, @p1, @p2, @p3, @p4)",
-                            tenant.Id, numAmount.Value, dtpPaid.Value.Date, month, cboMethod.Text);
+                    using (MySqlConnection conn = Database.GetConnection())
+                    {
+                        conn.Open();
+                        MySqlCommand insert = new MySqlCommand(
+                            "INSERT INTO payments (tenant_id, amount, payment_date, month_covered, method) " +
+                            "VALUES (@tenant, @amount, @date, @month, @method)", conn);
+                        insert.Parameters.AddWithValue("@tenant", tenant.Id);
+                        insert.Parameters.AddWithValue("@amount", numAmount.Value);
+                        insert.Parameters.AddWithValue("@date", dtpPaid.Value.Date);
+                        insert.Parameters.AddWithValue("@month", month);
+                        insert.Parameters.AddWithValue("@method", cboMethod.Text);
+                        insert.ExecuteNonQuery();
+                    }
 
                     // Tell the user if an advance was credited forward
-                    MonthStatus after = GetMonthStatus(tenant, month, 0);
+                    MonthStatus after = GetMonthStatus(tenant, month);
                     string message = "Payment recorded for " + tenant.Name + ".";
 
                     if (after.CreditOut > 0)
@@ -483,35 +397,7 @@ namespace BoardingHouseGUI
 
                     MessageBox.Show(message);
 
-                    Show(contentPanel);        // reload the page so everything refreshes
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Database error: " + ex.Message);
-                }
-            };
-
-            // ---------- Update (existing payment) ----------
-            btnUpdate.Click += (s, e) =>
-            {
-                if (editing == null) return;
-
-                TenantItem tenant = cboTenant.SelectedItem as TenantItem;
-                DateTime month = new DateTime(dtpMonth.Value.Year, dtpMonth.Value.Month, 1);
-
-                // Balance is worked out without this payment, so the check is fair
-                if (!InputIsOk(tenant, month, editing.Id)) return;
-
-                try
-                {
-                    Execute("UPDATE payments SET amount = @p0, payment_date = @p1, " +
-                            "month_covered = @p2, method = @p3 WHERE payment_id = @p4",
-                            numAmount.Value, dtpPaid.Value.Date, month, cboMethod.Text, editing.Id);
-
-                    MessageBox.Show("Payment updated.");
-
-                    ExitEditMode();
-                    LoadRecent(lstRecent, lblCount);
+                    Show(contentPanel);
                 }
                 catch (Exception ex)
                 {
@@ -538,7 +424,7 @@ namespace BoardingHouseGUI
             card.Padding = new Padding(28);
             card.Paint += (s, e) =>
             {
-                using (Pen pen = new Pen(CardBorder))
+                using (Pen pen = new Pen(Color.FromArgb(222, 229, 225)))
                     e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
             };
             return card;
@@ -549,7 +435,7 @@ namespace BoardingHouseGUI
             Label lbl = new Label();
             lbl.Text = text;
             lbl.Font = new Font("Georgia", size, FontStyle.Italic);
-            lbl.ForeColor = Green;
+            lbl.ForeColor = Color.FromArgb(52, 78, 65);
             lbl.AutoSize = true;
             lbl.Margin = new Padding(0);
             return lbl;
@@ -561,18 +447,9 @@ namespace BoardingHouseGUI
             lbl.Text = text;
             lbl.AutoSize = true;
             lbl.Font = new Font("Segoe UI Semibold", 10);
-            lbl.ForeColor = Green;
+            lbl.ForeColor = Color.FromArgb(52, 78, 65);
             lbl.Margin = new Padding(0, 14, 0, 6);
             return lbl;
-        }
-
-        // Common look for all the form inputs
-        static T Input<T>(T control) where T : Control
-        {
-            control.Font = new Font("Segoe UI", 12);
-            control.Dock = DockStyle.Fill;
-            control.Margin = new Padding(0);
-            return control;
         }
 
         static Button FilledButton(string text)
@@ -585,15 +462,13 @@ namespace BoardingHouseGUI
             b.Margin = new Padding(0, 0, 10, 0);
             b.FlatStyle = FlatStyle.Flat;
             b.FlatAppearance.BorderSize = 0;
-            b.BackColor = Green;
+            b.BackColor = Color.FromArgb(52, 78, 65);
             b.ForeColor = Color.White;
             b.Cursor = Cursors.Hand;
-            b.MouseEnter += (s, e) => b.BackColor = GreenHover;
-            b.MouseLeave += (s, e) => b.BackColor = Green;
             return b;
         }
 
-        static Button OutlineButton(string text, Color accent, Color hoverBack, int width)
+        static Button OutlineButton(string text, Color accent, int width)
         {
             Button b = new Button();
             b.Text = text;
@@ -607,30 +482,7 @@ namespace BoardingHouseGUI
             b.BackColor = Color.White;
             b.ForeColor = accent;
             b.Cursor = Cursors.Hand;
-            b.MouseEnter += (s, e) => b.BackColor = hoverBack;
-            b.MouseLeave += (s, e) => b.BackColor = Color.White;
             return b;
-        }
-
-        // Keeps a date inside what the date picker allows
-        static DateTime ClampDate(DateTimePicker picker, DateTime value)
-        {
-            if (value < picker.MinDate) return picker.MinDate;
-            if (value > picker.MaxDate) return picker.MaxDate;
-            return value;
-        }
-
-        // Runs one INSERT / UPDATE / DELETE. Values fill @p0, @p1, @p2... in order.
-        static void Execute(string sql, params object[] values)
-        {
-            using (MySqlConnection conn = Database.GetConnection())
-            {
-                conn.Open();
-                MySqlCommand cmd = new MySqlCommand(sql, conn);
-                for (int i = 0; i < values.Length; i++)
-                    cmd.Parameters.AddWithValue("@p" + i, values[i]);
-                cmd.ExecuteNonQuery();
-            }
         }
 
         // If the amount is more than what is owed, ask before saving it as an advance
@@ -650,8 +502,7 @@ namespace BoardingHouseGUI
         }
 
         // Fills the tenant dropdown with active tenants.
-        // includeTenantId = also include this tenant even if moved out (used when editing).
-        static void LoadTenantChoices(ComboBox cbo, int includeTenantId)
+        static void LoadTenantChoices(ComboBox cbo)
         {
             cbo.Items.Clear();
 
@@ -664,9 +515,8 @@ namespace BoardingHouseGUI
                     MySqlCommand cmd = new MySqlCommand(
                         "SELECT t.tenant_id, t.full_name, t.monthly_rent, t.move_in_date, r.room_number " +
                         "FROM tenants t JOIN rooms r ON r.room_id = t.room_id " +
-                        "WHERE t.is_active = 1 OR t.tenant_id = @include " +
+                        "WHERE t.is_active = 1 " +
                         "ORDER BY t.full_name", conn);
-                    cmd.Parameters.AddWithValue("@include", includeTenantId);
 
                     using (MySqlDataReader reader = cmd.ExecuteReader())
                     {
@@ -689,17 +539,14 @@ namespace BoardingHouseGUI
             }
         }
 
-        // Works out where a tenant stands for one month, counting advance payments
-        // carried over from earlier months.
-        // skipPaymentId = ignore that payment (used when editing it); 0 ignores nothing.
-        static MonthStatus GetMonthStatus(TenantItem tenant, DateTime month, int skipPaymentId)
+        // Works out where a tenant stands for one month, counting advance payments carried over.
+        static MonthStatus GetMonthStatus(TenantItem tenant, DateTime month)
         {
             MonthStatus result = new MonthStatus();
             result.Balance = tenant.Rent;
 
             try
             {
-                // Total paid for each month, up to the chosen month
                 Dictionary<DateTime, decimal> paidByMonth = new Dictionary<DateTime, decimal>();
 
                 using (MySqlConnection conn = Database.GetConnection())
@@ -708,10 +555,9 @@ namespace BoardingHouseGUI
 
                     MySqlCommand cmd = new MySqlCommand(
                         "SELECT month_covered, SUM(amount) AS total FROM payments " +
-                        "WHERE tenant_id = @tenant AND payment_id <> @skip AND month_covered <= @month " +
+                        "WHERE tenant_id = @tenant AND month_covered <= @month " +
                         "GROUP BY month_covered", conn);
                     cmd.Parameters.AddWithValue("@tenant", tenant.Id);
-                    cmd.Parameters.AddWithValue("@skip", skipPaymentId);
                     cmd.Parameters.AddWithValue("@month", month);
 
                     using (MySqlDataReader reader = cmd.ExecuteReader())
@@ -734,7 +580,7 @@ namespace BoardingHouseGUI
                     if (m < start) start = m;
                 if (start > month) start = month;
 
-                // Walk month by month: any extra paid carries into the next month
+                // Any extra paid carries into the next month
                 decimal credit = 0;
                 for (DateTime m = start; m <= month; m = m.AddMonths(1))
                 {
@@ -763,7 +609,7 @@ namespace BoardingHouseGUI
         }
 
         // Last 50 payments
-        static void LoadRecent(ListView list, Label countLabel)
+        static void LoadRecent(ListView list)
         {
             list.Items.Clear();
 
@@ -774,7 +620,7 @@ namespace BoardingHouseGUI
                     conn.Open();
 
                     MySqlCommand cmd = new MySqlCommand(
-                        "SELECT p.payment_id, p.tenant_id, p.payment_date, t.full_name, " +
+                        "SELECT p.payment_id, p.payment_date, t.full_name, " +
                         "p.amount, p.month_covered, p.method " +
                         "FROM payments p JOIN tenants t ON t.tenant_id = p.tenant_id " +
                         "ORDER BY p.payment_id DESC LIMIT 50", conn);
@@ -783,26 +629,22 @@ namespace BoardingHouseGUI
                     {
                         while (reader.Read())
                         {
-                            PaymentRow p = new PaymentRow();
-                            p.Id = Convert.ToInt32(reader["payment_id"]);
-                            p.TenantId = Convert.ToInt32(reader["tenant_id"]);
-                            p.Amount = Convert.ToDecimal(reader["amount"]);
-                            p.PaidDate = Convert.ToDateTime(reader["payment_date"]);
-                            p.Month = Convert.ToDateTime(reader["month_covered"]);
-                            p.Method = reader["method"].ToString();
+                            int paymentId = Convert.ToInt32(reader["payment_id"]);
 
-                            ListViewItem item = new ListViewItem(p.PaidDate.ToString("MMM dd, yyyy"));
-                            item.Tag = p;
+                            DateTime paidDate = Convert.ToDateTime(reader["payment_date"]);
+                            decimal amount = Convert.ToDecimal(reader["amount"]);
+                            DateTime month = Convert.ToDateTime(reader["month_covered"]);
+
+                            ListViewItem item = new ListViewItem(paidDate.ToString("MMM dd, yyyy"));
+                            item.Tag = paymentId;
                             item.SubItems.Add(reader["full_name"].ToString());
-                            item.SubItems.Add("₱" + p.Amount.ToString("N2"));
-                            item.SubItems.Add(p.Month.ToString("MMM yyyy"));
-                            item.SubItems.Add(p.Method);
+                            item.SubItems.Add("₱" + amount.ToString("N2"));
+                            item.SubItems.Add(month.ToString("MMM yyyy"));
+                            item.SubItems.Add(reader["method"].ToString());
                             list.Items.Add(item);
                         }
                     }
                 }
-
-                countLabel.Text = list.Items.Count + (list.Items.Count == 1 ? " payment" : " payments");
             }
             catch (Exception ex)
             {
