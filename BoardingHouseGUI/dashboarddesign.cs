@@ -35,7 +35,7 @@ namespace BoardingHouseGUI
 
             Label welcome = new Label();
             welcome.Text = "Welcome to MGQ Boarding House";
-            welcome.Font = new Font("Georgia", 28, FontStyle.Italic);
+            welcome.Font = new Font("Georgia", 32, FontStyle.Italic);
             welcome.ForeColor = Color.FromArgb(31, 58, 44);
             welcome.AutoSize = true;
 
