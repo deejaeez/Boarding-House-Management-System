@@ -126,7 +126,7 @@ namespace BoardingHouseGUI
             {
                 DashboardForm dashboard = new DashboardForm(this);
                 Hide();
-                
+                dashboard.FormClosed += (s, args) => Close();
                 dashboard.Show();
             }
             else
