@@ -202,7 +202,7 @@ namespace BoardingHouseGUI
             lstRooms.Columns.Add("Status", 210);
 
             // ----- Delete button under the list -----
-            Button btnDelete = OutlineButton("Delete Selected", Color.FromArgb(185, 60, 60), 160);
+            Button btnDelete = OutlineButton("Delete", Color.FromArgb(185, 60, 60), 160);
             btnDelete.Height = 44;
 
             FlowLayoutPanel listButtons = new FlowLayoutPanel();

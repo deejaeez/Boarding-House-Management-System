@@ -220,7 +220,7 @@ namespace BoardingHouseGUI
             lstRecent.Columns.Add("For Month", 150);
             lstRecent.Columns.Add("Method", 150);
 
-            Button btnDelete = OutlineButton("Delete Selected", Color.FromArgb(185, 60, 60), 160);
+            Button btnDelete = OutlineButton("Delete", Color.FromArgb(185, 60, 60), 160);
 
             FlowLayoutPanel listButtons = new FlowLayoutPanel();
             listButtons.Dock = DockStyle.Fill;
