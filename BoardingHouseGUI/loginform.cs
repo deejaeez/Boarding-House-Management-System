@@ -126,6 +126,7 @@ namespace BoardingHouseGUI
             {
                 DashboardForm dashboard = new DashboardForm(this);
                 Hide();
+                
                 dashboard.Show();
             }
             else
