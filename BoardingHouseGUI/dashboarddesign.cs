@@ -6,164 +6,149 @@ namespace BoardingHouseGUI
 {
     static class DashboardPage
     {
-        static readonly Color Dark = Color.FromArgb(52, 78, 65);
-        static readonly Color Muted = Color.FromArgb(95, 110, 100);
-        static readonly Color Accent = Color.FromArgb(58, 90, 64);
-        static readonly Color CardColor = Color.FromArgb(240, 238, 230);
-        static readonly Color CardHover = Color.FromArgb(230, 233, 223);
-
         public static void Show(Panel contentPanel)
         {
             contentPanel.Controls.Clear();
+            contentPanel.BackColor = Color.FromArgb(244, 246, 242);
 
-            // ---------- Page layout: one column, stacked rows ----------
+            // One column, stacked rows
             TableLayoutPanel page = new TableLayoutPanel();
             page.Dock = DockStyle.Fill;
-            page.ColumnCount = 1;
-            page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            page.Padding = new Padding(40, 30, 40, 20);
+            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // date
+            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // welcome
+            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // subtitle
+            page.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));  // summary tiles
+            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));       // heading
+            page.RowStyles.Add(new RowStyle(SizeType.Absolute, 170));  // step cards
 
-            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));        // welcome
-            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));        // subtitle
-            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));        // date
-            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));        // quick actions heading
-            page.RowStyles.Add(new RowStyle(SizeType.Absolute, 190));   // cards
-            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));        // getting started heading
-            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));        // steps
-            page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));    // filler
+            // Header
+            Label date = new Label();
+            date.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy");
+            date.Font = new Font("Segoe UI Semibold", 10.5f);
+            date.ForeColor = Color.FromArgb(47, 84, 65);
+            date.AutoSize = true;
 
-            // ---------- Welcome ----------
             Label welcome = new Label();
             welcome.Text = "Welcome to MGQ Boarding House";
-            welcome.Font = new Font("Georgia", 26, FontStyle.Italic);
-            welcome.ForeColor = Dark;
+            welcome.Font = new Font("Georgia", 28, FontStyle.Italic);
+            welcome.ForeColor = Color.FromArgb(31, 58, 44);
             welcome.AutoSize = true;
-            welcome.Margin = new Padding(0, 0, 0, 5);
 
             Label subtitle = new Label();
             subtitle.Text = "Manage your rooms, tenants and payments in one place.";
-            subtitle.Font = new Font("Georgia", 14);
-            subtitle.ForeColor = Muted;
+            subtitle.Font = new Font("Segoe UI", 12);
+            subtitle.ForeColor = Color.FromArgb(77, 95, 85);
             subtitle.AutoSize = true;
-            subtitle.Margin = new Padding(0, 0, 0, 5);
+            subtitle.Margin = new Padding(3, 3, 3, 25);
 
-            Label date = new Label();
-            date.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy");
-            date.Font = new Font("Segoe UI Semibold", 11);
-            date.ForeColor = Accent;
-            date.AutoSize = true;
-            date.Margin = new Padding(0, 0, 0, 30);
+            page.Controls.Add(date, 0, 0);
+            page.Controls.Add(welcome, 0, 1);
+            page.Controls.Add(subtitle, 0, 2);
 
-            // ---------- Quick Actions ----------
-            Label quickHeading = MakeHeading("QUICK ACTIONS");
+            // Summary tiles (replace "-" with your real numbers)
+            FlowLayoutPanel stats = MakeRow();
+            stats.Controls.Add(MakeStat("Rooms", "-"));
+            stats.Controls.Add(MakeStat("Free beds", "-"));
+            stats.Controls.Add(MakeStat("Tenants", "-"));
+            page.Controls.Add(stats, 0, 3);
 
-            TableLayoutPanel cards = new TableLayoutPanel();
-            cards.Dock = DockStyle.Fill;
-            cards.ColumnCount = 4;
-            for (int i = 0; i < 4; i++)
-                cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
-            cards.RowCount = 1;
-            cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            cards.Margin = new Padding(0, 0, 0, 25);
+            // Getting started cards
+            Label heading = new Label();
+            heading.Text = "GETTING STARTED";
+            heading.Font = new Font("Segoe UI Semibold", 9.5f);
+            heading.ForeColor = Color.FromArgb(47, 84, 65);
+            heading.AutoSize = true;
+            page.Controls.Add(heading, 0, 4);
 
-            cards.Controls.Add(MakeCard("Add Room",
-                "Register a new room and set its number of beds and monthly rate.",
-                () => AddRoomPage.Show(contentPanel)), 0, 0);
-
-            cards.Controls.Add(MakeCard("Add Tenant",
-                "Assign a new tenant to a room that still has a free bed.",
-                () => AddTenantPage.Show(contentPanel)), 1, 0);
-
-            cards.Controls.Add(MakeCard("Record Payment",
-                "Log a rent payment and see what a tenant still owes.",
-                () => RecordPaymentPage.Show(contentPanel)), 2, 0);
-
-            cards.Controls.Add(MakeCard("Move Out",
-                "Check out a tenant and free up their bed.",
-                () => MoveOutPage.Show(contentPanel)), 3, 0);
-
-            // ---------- Getting Started ----------
-            Label startHeading = MakeHeading("GETTING STARTED");
-
-            Label steps = new Label();
-            steps.Text =
-                "1.   Add your rooms and set how many beds each one has.\n" +
-                "2.   Add tenants and assign each one to a room.\n" +
-                "3.   Record each tenant's monthly payment.\n" +
-                "4.   Use Move Out when a tenant leaves to free up their bed.";
-            steps.Font = new Font("Georgia", 13);
-            steps.ForeColor = Dark;
-            steps.AutoSize = true;
-            steps.Margin = new Padding(0, 0, 0, 0);
-
-            // ---------- Put everything on the page ----------
-            page.Controls.Add(welcome, 0, 0);
-            page.Controls.Add(subtitle, 0, 1);
-            page.Controls.Add(date, 0, 2);
-            page.Controls.Add(quickHeading, 0, 3);
-            page.Controls.Add(cards, 0, 4);
-            page.Controls.Add(startHeading, 0, 5);
-            page.Controls.Add(steps, 0, 6);
+            FlowLayoutPanel steps = MakeRow();
+            steps.Controls.Add(MakeStep("1", "Add your rooms", "Set how many beds each room has and its monthly rate.", () => AddRoomPage.Show(contentPanel)));
+            steps.Controls.Add(MakeStep("2", "Add tenants", "Assign each tenant to a room that still has a free bed.", () => AddTenantPage.Show(contentPanel)));
+            steps.Controls.Add(MakeStep("3", "Record payments", "Log each tenant's monthly rent and see what they still owe.", () => RecordPaymentPage.Show(contentPanel)));
+            steps.Controls.Add(MakeStep("4", "Move out", "Check out a tenant when they leave to free up their bed.", () => MoveOutPage.Show(contentPanel)));
+            page.Controls.Add(steps, 0, 5);
 
             contentPanel.Controls.Add(page);
         }
 
-        // Small section heading
-        static Label MakeHeading(string text)
+        // A row that places items side by side at their own fixed size
+        static FlowLayoutPanel MakeRow()
         {
-            Label heading = new Label();
-            heading.Text = text;
-            heading.Font = new Font("Segoe UI Semibold", 10);
-            heading.ForeColor = Muted;
-            heading.AutoSize = true;
-            heading.Margin = new Padding(0, 0, 0, 10);
-            return heading;
+            FlowLayoutPanel row = new FlowLayoutPanel();
+            row.Dock = DockStyle.Fill;
+            row.WrapContents = false;
+            return row;
         }
 
-        // One clickable card
-        static Panel MakeCard(string titleText, string descText, Action onClick)
+        // Summary tile: small title + big number
+        static Panel MakeStat(string title, string value)
+        {
+            Panel tile = new Panel();
+            tile.Size = new Size(260, 90);
+            tile.Margin = new Padding(0, 0, 20, 0);
+            tile.BackColor = Color.White;
+            tile.BorderStyle = BorderStyle.FixedSingle;
+
+            Label number = new Label();
+            number.Text = value;
+            number.Dock = DockStyle.Fill;
+            number.Font = new Font("Segoe UI Semibold", 24);
+            number.ForeColor = Color.FromArgb(31, 58, 44);
+            number.Padding = new Padding(15, 0, 0, 0);
+
+            Label name = new Label();
+            name.Text = title;
+            name.Dock = DockStyle.Top;
+            name.Height = 40;
+            name.Font = new Font("Segoe UI", 10);
+            name.ForeColor = Color.FromArgb(77, 95, 85);
+            name.Padding = new Padding(15, 15, 0, 0);
+
+            tile.Controls.Add(number);
+            tile.Controls.Add(name);
+            return tile;
+        }
+
+        // Step card: number, title, description. Click to open that page.
+        static Panel MakeStep(string number, string title, string text, Action onClick)
         {
             Panel card = new Panel();
-            card.Dock = DockStyle.Fill;
+            card.Size = new Size(260, 150);
             card.Margin = new Padding(0, 0, 20, 0);
-            card.BackColor = CardColor;
+            card.BackColor = Color.White;
+            card.BorderStyle = BorderStyle.FixedSingle;
             card.Cursor = Cursors.Hand;
 
             Label desc = new Label();
-            desc.Text = descText;
+            desc.Text = text;
             desc.Dock = DockStyle.Fill;
-            desc.Font = new Font("Georgia", 11);
-            desc.ForeColor = Muted;
-            desc.Padding = new Padding(18, 5, 15, 10);
-            desc.Cursor = Cursors.Hand;
+            desc.Font = new Font("Segoe UI", 10.5f);
+            desc.ForeColor = Color.FromArgb(77, 95, 85);
+            desc.Padding = new Padding(18, 5, 10, 0);
 
-            Label title = new Label();
-            title.Text = titleText;
-            title.Dock = DockStyle.Top;
-            title.Height = 60;
-            title.Font = new Font("Georgia", 16);
-            title.ForeColor = Dark;
-            title.Padding = new Padding(18, 20, 10, 0);
-            title.Cursor = Cursors.Hand;
+            Label name = new Label();
+            name.Text = title;
+            name.Dock = DockStyle.Top;
+            name.Height = 40;
+            name.Font = new Font("Georgia", 15);
+            name.ForeColor = Color.FromArgb(31, 58, 44);
+            name.Padding = new Padding(18, 8, 0, 0);
 
-            Panel stripe = new Panel();
-            stripe.Dock = DockStyle.Top;
-            stripe.Height = 6;
-            stripe.BackColor = Accent;
+            Label badge = new Label();
+            badge.Text = number;
+            badge.Dock = DockStyle.Top;
+            badge.Height = 40;
+            badge.Font = new Font("Segoe UI Semibold", 11);
+            badge.ForeColor = Color.White;
+            badge.BackColor = Color.FromArgb(47, 84, 65);
+            badge.TextAlign = ContentAlignment.MiddleLeft;
+            badge.Padding = new Padding(18, 0, 0, 0);
 
-            // Add in this order so the stripe ends up on top, then the title, then the text
+            // Last added appears on top
             card.Controls.Add(desc);
-            card.Controls.Add(title);
-            card.Controls.Add(stripe);
-
-            // Click and hover work on the card and on the labels inside it
-            foreach (Control c in new Control[] { card, title, desc })
-            {
-                c.Click += (s, e) => onClick();
-                c.MouseEnter += (s, e) => card.BackColor = CardHover;
-                c.MouseLeave += (s, e) => card.BackColor = CardColor;
-            }
-
+            card.Controls.Add(name);
+            card.Controls.Add(badge); 
             return card;
         }
     }
-}   
+}
