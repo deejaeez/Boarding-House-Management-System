@@ -120,7 +120,7 @@ namespace BoardingHouseGUI
             txtPass.Clear();
         }
 
-        void BtnLogin_Click(object? sender, EventArgs e)
+        void BtnLogin_Click(object sender, EventArgs e)
         {
             if (txtUser.Text == "admin" && txtPass.Text == "1234")
             {
