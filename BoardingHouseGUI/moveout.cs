@@ -1,27 +1,16 @@
+
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using MySql.Data.MySqlClient;
 
 namespace BoardingHouseGUI
 {
     static class MoveOutPage
     {
-        class TenantItem
-        {
-            public int Id;
-            public string Name, Room;
-            public decimal Rent;
-            public DateTime MoveIn;
-
-            public override string ToString()
-            {
-                return Name + "  (Room " + Room + ")";
-            }
-        }
-
         public static void Show(Panel contentPanel)
         {
+            MoveOutRepository repository = new MoveOutRepository();
+
             contentPanel.Controls.Clear();
             contentPanel.BackColor = Color.FromArgb(243, 246, 244);
 
@@ -54,7 +43,7 @@ namespace BoardingHouseGUI
             header.Controls.Add(TitleLabel("Move Out", 26));
             header.Controls.Add(subtitle);
 
-            // Body: move-out form on the left, history on the right
+            // Body
             TableLayoutPanel body = new TableLayoutPanel();
             body.Dock = DockStyle.Fill;
             body.ColumnCount = 2;
@@ -64,7 +53,7 @@ namespace BoardingHouseGUI
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
             body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            // Form card fits the height of its contents
+            // Form card
             Panel formCard = MakeCard();
             formCard.Dock = DockStyle.Top;
             formCard.AutoSize = true;
@@ -88,7 +77,15 @@ namespace BoardingHouseGUI
             cboTenant.Dock = DockStyle.Fill;
             cboTenant.Margin = new Padding(0);
             cboTenant.DropDownStyle = ComboBoxStyle.DropDownList;
-            LoadTenants(cboTenant);
+
+            try
+            {
+                cboTenant.Items.AddRange(repository.GetActiveTenants().ToArray());
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Database error: " + ex.Message);
+            }
 
             Label lblInfo = InfoBox(Color.FromArgb(52, 78, 65), Color.FromArgb(233, 240, 236));
             Label lblUnpaid = InfoBox(Color.FromArgb(150, 70, 60), Color.FromArgb(251, 235, 235));
@@ -121,7 +118,7 @@ namespace BoardingHouseGUI
                 btnMoveOut
             });
 
-            // Message when there are no active tenants
+            // No active tenants
             if (cboTenant.Items.Count == 0)
             {
                 Label none = new Label();
@@ -171,12 +168,31 @@ namespace BoardingHouseGUI
             listLayout.Controls.Add(lstRecent, 0, 1);
             listCard.Controls.Add(listLayout);
 
-            LoadRecent(lstRecent);
+            // Load recent move-outs
+            try
+            {
+                foreach (MoveOutRecord record in repository.GetRecentMoveOuts())
+                {
+                    string date = record.MoveOutDate.HasValue
+                        ? record.MoveOutDate.Value.ToString("MMM dd, yyyy")
+                        : "-";
 
-            // Show tenant details and estimated unpaid balance
+                    ListViewItem item = new ListViewItem(record.Name);
+                    item.SubItems.Add("Room " + record.Room);
+                    item.SubItems.Add(date);
+                    lstRecent.Items.Add(item);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Database error: " + ex.Message);
+            }
+
+            // Show tenant details and unpaid balance
             Action updateInfo = () =>
             {
-                TenantItem tenant = cboTenant.SelectedItem as TenantItem;
+                MoveOutTenant tenant = cboTenant.SelectedItem as MoveOutTenant;
+
                 if (tenant == null)
                 {
                     lblInfo.Visible = false;
@@ -187,19 +203,29 @@ namespace BoardingHouseGUI
                 lblInfo.Text = "Moved in:  " + tenant.MoveIn.ToString("MMM dd, yyyy") + "\n" +
                                "Rent:  ₱" + tenant.Rent.ToString("N2");
 
-                decimal unpaid = GetUnpaid(tenant, dtpMoveOut.Value.Date);
-                lblUnpaid.Text = unpaid > 0
-                    ? "Estimated unpaid balance:  ₱" + unpaid.ToString("N2")
-                    : "No unpaid balance.";
-                lblUnpaid.ForeColor = unpaid > 0
-                    ? Color.FromArgb(150, 70, 60)
-                    : Color.FromArgb(52, 78, 65);
-                lblUnpaid.BackColor = unpaid > 0
-                    ? Color.FromArgb(251, 235, 235)
-                    : Color.FromArgb(233, 240, 236);
+                try
+                {
+                    decimal unpaid = repository.GetUnpaidBalance(tenant, dtpMoveOut.Value.Date);
 
-                lblInfo.Visible = true;
-                lblUnpaid.Visible = true;
+                    lblUnpaid.Text = unpaid > 0
+                        ? "Estimated unpaid balance:  ₱" + unpaid.ToString("N2")
+                        : "No unpaid balance.";
+
+                    lblUnpaid.ForeColor = unpaid > 0
+                        ? Color.FromArgb(150, 70, 60)
+                        : Color.FromArgb(52, 78, 65);
+
+                    lblUnpaid.BackColor = unpaid > 0
+                        ? Color.FromArgb(251, 235, 235)
+                        : Color.FromArgb(233, 240, 236);
+
+                    lblInfo.Visible = true;
+                    lblUnpaid.Visible = true;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Database error: " + ex.Message);
+                }
             };
 
             cboTenant.SelectedIndexChanged += (s, e) => updateInfo();
@@ -208,42 +234,34 @@ namespace BoardingHouseGUI
             // Move out tenant
             btnMoveOut.Click += (s, e) =>
             {
-                TenantItem tenant = cboTenant.SelectedItem as TenantItem;
+                MoveOutTenant tenant = cboTenant.SelectedItem as MoveOutTenant;
 
                 if (tenant == null)
                 {
                     MessageBox.Show("Please select a tenant.");
                     return;
                 }
+
                 if (dtpMoveOut.Value.Date < tenant.MoveIn.Date)
                 {
                     MessageBox.Show("Move-out date can't be before the move-in date.");
                     return;
                 }
 
-                decimal unpaid = GetUnpaid(tenant, dtpMoveOut.Value.Date);
-                string message = "Move out " + tenant.Name + " from Room " + tenant.Room + "?";
-
-                if (unpaid > 0)
-                    message += "\n\nThis tenant still has an estimated unpaid balance of " + unpaid.ToString("N2") + ".";
-
-                if (MessageBox.Show(message, "Confirm Move Out",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-                    return;
-
                 try
                 {
-                    using (MySqlConnection conn = Database.GetConnection())
-                    {
-                        conn.Open();
+                    decimal unpaid = repository.GetUnpaidBalance(tenant, dtpMoveOut.Value.Date);
 
-                        MySqlCommand update = new MySqlCommand(
-                            "UPDATE tenants SET is_active = 0, move_out_date = @date " +
-                            "WHERE tenant_id = @id", conn);
-                        update.Parameters.AddWithValue("@date", dtpMoveOut.Value.Date);
-                        update.Parameters.AddWithValue("@id", tenant.Id);
-                        update.ExecuteNonQuery();
-                    }
+                    string message = "Move out " + tenant.Name + " from Room " + tenant.Room + "?";
+
+                    if (unpaid > 0)
+                        message += "\n\nThis tenant still has an estimated unpaid balance of " + unpaid.ToString("N2") + ".";
+
+                    if (MessageBox.Show(message, "Confirm Move Out",
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                        return;
+
+                    repository.MoveOut(tenant.Id, dtpMoveOut.Value.Date);
 
                     MessageBox.Show(tenant.Name + " has moved out. Room " + tenant.Room + " now has a free bed.");
                     Show(contentPanel);
@@ -270,11 +288,13 @@ namespace BoardingHouseGUI
             card.Dock = DockStyle.Fill;
             card.BackColor = Color.White;
             card.Padding = new Padding(28);
+
             card.Paint += (s, e) =>
             {
                 using (Pen pen = new Pen(Color.FromArgb(222, 229, 225)))
                     e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
             };
+
             return card;
         }
 
@@ -286,6 +306,7 @@ namespace BoardingHouseGUI
             lbl.ForeColor = Color.FromArgb(52, 78, 65);
             lbl.AutoSize = true;
             lbl.Margin = new Padding(0);
+
             return lbl;
         }
 
@@ -297,6 +318,7 @@ namespace BoardingHouseGUI
             lbl.Font = new Font("Segoe UI Semibold", 10);
             lbl.ForeColor = Color.FromArgb(52, 78, 65);
             lbl.Margin = new Padding(0, 14, 0, 6);
+
             return lbl;
         }
 
@@ -311,108 +333,8 @@ namespace BoardingHouseGUI
             lbl.Padding = new Padding(14, 10, 14, 10);
             lbl.Margin = new Padding(0, 14, 0, 0);
             lbl.Visible = false;
+
             return lbl;
         }
-
-        static void LoadTenants(ComboBox cbo)
-        {
-            try
-            {
-                using (MySqlConnection conn = Database.GetConnection())
-                {
-                    conn.Open();
-
-                    MySqlCommand cmd = new MySqlCommand(
-                        "SELECT t.tenant_id, t.full_name, t.monthly_rent, t.move_in_date, r.room_number " +
-                        "FROM tenants t JOIN rooms r ON r.room_id = t.room_id " +
-                        "WHERE t.is_active = 1 ORDER BY t.full_name", conn);
-
-                    using (MySqlDataReader reader = cmd.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            TenantItem item = new TenantItem();
-                            item.Id = Convert.ToInt32(reader["tenant_id"]);
-                            item.Name = reader["full_name"].ToString();
-                            item.Room = reader["room_number"].ToString();
-                            item.Rent = Convert.ToDecimal(reader["monthly_rent"]);
-                            item.MoveIn = Convert.ToDateTime(reader["move_in_date"]);
-                            cbo.Items.Add(item);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Database error: " + ex.Message);
-            }
-        }
-
-        static void LoadRecent(ListView list)
-        {
-            list.Items.Clear();
-
-            try
-            {
-                using (MySqlConnection conn = Database.GetConnection())
-                {
-                    conn.Open();
-
-                    MySqlCommand cmd = new MySqlCommand(
-                        "SELECT t.full_name, r.room_number, t.move_out_date " +
-                        "FROM tenants t JOIN rooms r ON r.room_id = t.room_id " +
-                        "WHERE t.is_active = 0 ORDER BY t.move_out_date DESC LIMIT 50", conn);
-
-                    using (MySqlDataReader reader = cmd.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            string date = reader["move_out_date"] == DBNull.Value
-                                ? "-"
-                                : Convert.ToDateTime(reader["move_out_date"]).ToString("MMM dd, yyyy");
-
-                            ListViewItem item = new ListViewItem(reader["full_name"].ToString());
-                            item.SubItems.Add("Room " + reader["room_number"]);
-                            item.SubItems.Add(date);
-                            list.Items.Add(item);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Database error: " + ex.Message);
-            }
-        }
-
-        static decimal GetUnpaid(TenantItem tenant, DateTime moveOutDate)
-        {
-            int months = (moveOutDate.Year - tenant.MoveIn.Year) * 12
-                       + moveOutDate.Month - tenant.MoveIn.Month + 1;
-            if (months < 0) months = 0;
-
-            decimal owed = months * tenant.Rent;
-            decimal paid = 0;
-
-            try
-            {
-                using (MySqlConnection conn = Database.GetConnection())
-                {
-                    conn.Open();
-
-                    MySqlCommand cmd = new MySqlCommand(
-                        "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE tenant_id = @id", conn);
-                    cmd.Parameters.AddWithValue("@id", tenant.Id);
-                    paid = Convert.ToDecimal(cmd.ExecuteScalar());
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Database error: " + ex.Message);
-            }
-
-            return owed - paid;
-        }
-
     }
 }

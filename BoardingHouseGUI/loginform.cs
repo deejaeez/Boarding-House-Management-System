@@ -4,7 +4,7 @@ using System.Windows.Forms;
 
 namespace BoardingHouseGUI
 {
-    class LoginForm : Form
+    public class LoginForm : Form
     {
         TextBox txtUser = new TextBox();
         TextBox txtPass = new TextBox();
@@ -120,13 +120,13 @@ namespace BoardingHouseGUI
             txtPass.Clear();
         }
 
-        void BtnLogin_Click(object sender, EventArgs e)
+        void BtnLogin_Click(object? sender, EventArgs e)
         {
             if (txtUser.Text == "admin" && txtPass.Text == "1234")
             {
                 DashboardForm dashboard = new DashboardForm(this);
                 Hide();
-                dashboard.FormClosed += (s, args) => Close();
+                
                 dashboard.Show();
             }
             else

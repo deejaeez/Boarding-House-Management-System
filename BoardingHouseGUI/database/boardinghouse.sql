@@ -1,7 +1,6 @@
+
 -- Boarding House Management System
--- Database schema based on the SQL queries and column references in the
--- uploaded BoardingHouseGUI source files (December 2026).
--- No triggers are currently used by the application source.
+-- Database schema
 
 CREATE DATABASE IF NOT EXISTS boardinghouse
     CHARACTER SET utf8mb4
@@ -9,7 +8,7 @@ CREATE DATABASE IF NOT EXISTS boardinghouse
 
 USE boardinghouse;
 
--- Rooms available in the boarding house.
+-- Rooms
 CREATE TABLE IF NOT EXISTS rooms (
     room_id INT NOT NULL AUTO_INCREMENT,
     room_number VARCHAR(20) NOT NULL,
@@ -21,7 +20,7 @@ CREATE TABLE IF NOT EXISTS rooms (
     CONSTRAINT chk_rooms_monthly_rate CHECK (monthly_rate > 0)
 ) ENGINE=InnoDB;
 
--- Tenant records. Inactive tenants are retained as move-out history.
+-- Tenants
 CREATE TABLE IF NOT EXISTS tenants (
     tenant_id INT NOT NULL AUTO_INCREMENT,
     full_name VARCHAR(150) NOT NULL,
@@ -42,8 +41,7 @@ CREATE TABLE IF NOT EXISTS tenants (
     CONSTRAINT chk_tenants_active CHECK (is_active IN (0, 1))
 ) ENGINE=InnoDB;
 
--- Payments made by tenants. month_covered is stored as the first day
--- of the month being paid, as the application selects and groups by it.
+-- Payments
 CREATE TABLE IF NOT EXISTS payments (
     payment_id INT NOT NULL AUTO_INCREMENT,
     tenant_id INT NOT NULL,
@@ -63,7 +61,16 @@ CREATE TABLE IF NOT EXISTS payments (
     CONSTRAINT chk_payments_method CHECK (method IN ('Cash', 'GCash', 'Bank Transfer'))
 ) ENGINE=InnoDB;
 
--- No sample room, tenant, payment, or admin rows are inserted.
--- The application currently has no users table and uses a hardcoded login.
--- Add user-account schema and a hashed admin record when login is migrated
--- to database authentication.
+-- Users
+CREATE TABLE IF NOT EXISTS users (
+    user_id INT NOT NULL AUTO_INCREMENT,
+    username VARCHAR(50) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    password_salt VARCHAR(100) NOT NULL,
+    iterations INT NOT NULL,
+    PRIMARY KEY (user_id),
+    UNIQUE KEY uq_users_username (username)
+) ENGINE=InnoDB;
+
+-- No sample records are inserted.
+-- The first admin account is created by the application setup.
