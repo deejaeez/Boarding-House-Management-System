@@ -1,37 +1,20 @@
+
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using MySql.Data.MySqlClient;
 
 namespace BoardingHouseGUI
 {
     static class AddTenantPage
     {
-
-        class RoomItem
-        {
-            public int Id;
-            public string Number;
-            public decimal Rate;
-
-            public override string ToString() { return "Room " + Number; }
-        }
-
-        class TenantRow
-        {
-            public int Id;
-            public string Name;
-            public string Contact;
-            public decimal Rent;
-            public DateTime MoveIn;
-        }
-
         public static void Show(Panel contentPanel)
         {
             contentPanel.Controls.Clear();
             contentPanel.BackColor = Color.FromArgb(243, 246, 244);
 
+            TenantRepository repository = new TenantRepository();
 
+            // ---------- Root layout ----------
             TableLayoutPanel root = new TableLayoutPanel();
             root.Dock = DockStyle.Fill;
             root.ColumnCount = 1;
@@ -42,6 +25,7 @@ namespace BoardingHouseGUI
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
+            // ---------- Header ----------
             FlowLayoutPanel header = new FlowLayoutPanel();
             header.Dock = DockStyle.Fill;
             header.FlowDirection = FlowDirection.TopDown;
@@ -66,6 +50,7 @@ namespace BoardingHouseGUI
             header.Controls.Add(title);
             header.Controls.Add(subtitle);
 
+            // ---------- Body ----------
             TableLayoutPanel body = new TableLayoutPanel();
             body.Dock = DockStyle.Fill;
             body.ColumnCount = 2;
@@ -75,12 +60,13 @@ namespace BoardingHouseGUI
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
             body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
+            // ---------- Form card ----------
             Panel formCard = MakeCard();
             formCard.Margin = new Padding(0, 0, 14, 0);
-            formCard.AutoScroll = true;                      // the CARD scrolls on small screens
+            formCard.AutoScroll = true;
 
             TableLayoutPanel form = new TableLayoutPanel();
-            form.Dock = DockStyle.Top;                       // only as tall as its content
+            form.Dock = DockStyle.Top;
             form.AutoSize = true;
             form.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             form.ColumnCount = 1;
@@ -94,7 +80,7 @@ namespace BoardingHouseGUI
             formTitle.AutoSize = true;
             formTitle.Margin = new Padding(0, 0, 0, 4);
 
-            // ----- Full Name -----
+            // Full Name
             TextBox txtName = new TextBox();
             txtName.Font = new Font("Segoe UI", 12);
             txtName.Dock = DockStyle.Fill;
@@ -102,7 +88,7 @@ namespace BoardingHouseGUI
             txtName.PlaceholderText = "e.g. Juan Dela Cruz";
             txtName.Margin = new Padding(0);
 
-            // ----- Contact Number -----
+            // Contact Number
             TextBox txtContact = new TextBox();
             txtContact.Font = new Font("Segoe UI", 12);
             txtContact.Dock = DockStyle.Fill;
@@ -110,16 +96,16 @@ namespace BoardingHouseGUI
             txtContact.PlaceholderText = "e.g. 09123456789";
             txtContact.Margin = new Padding(0);
 
-            // ----- Room -----
+            // Room
             ComboBox cboRoom = new ComboBox();
             cboRoom.Font = new Font("Segoe UI", 12);
             cboRoom.Dock = DockStyle.Fill;
             cboRoom.DropDownStyle = ComboBoxStyle.DropDownList;
             cboRoom.Margin = new Padding(0);
 
-            LoadRoomChoices(cboRoom);
+            LoadRoomChoices(cboRoom, repository);
 
-            // ----- Monthly Rent -----
+            // Monthly Rent
             NumericUpDown numRent = new NumericUpDown();
             numRent.Font = new Font("Segoe UI", 12);
             numRent.Dock = DockStyle.Fill;
@@ -131,19 +117,20 @@ namespace BoardingHouseGUI
 
             cboRoom.SelectedIndexChanged += (s, e) =>
             {
-                RoomItem selected = cboRoom.SelectedItem as RoomItem;
+                Room selected = cboRoom.SelectedItem as Room;
+
                 if (selected != null)
                     numRent.Value = Math.Min(numRent.Maximum, selected.Rate);
             };
 
-            // ----- Move-in Date -----
+            // Move-in Date
             DateTimePicker dtpMoveIn = new DateTimePicker();
             dtpMoveIn.Font = new Font("Segoe UI", 12);
             dtpMoveIn.Dock = DockStyle.Fill;
             dtpMoveIn.Format = DateTimePickerFormat.Short;
             dtpMoveIn.Margin = new Padding(0);
 
-            // ----- Save Button -----
+            // Save Button
             Button btnSave = new Button();
             btnSave.Text = "Save Tenant";
             btnSave.Font = new Font("Segoe UI Semibold", 11);
@@ -201,6 +188,7 @@ namespace BoardingHouseGUI
             formCardLayout.Controls.Add(formButtons, 0, 1);
             formCard.Controls.Add(formCardLayout);
 
+            // ---------- List card ----------
             Panel listCard = MakeCard();
             listCard.Margin = new Padding(14, 0, 0, 0);
 
@@ -260,15 +248,15 @@ namespace BoardingHouseGUI
             listButtons.Margin = new Padding(0, 14, 0, 0);
             listButtons.BackColor = Color.White;
             listButtons.Controls.Add(btnDelete);
-         
 
             listLayout.Controls.Add(listHeader, 0, 0);
             listLayout.Controls.Add(lstTenants, 0, 1);
             listLayout.Controls.Add(listButtons, 0, 2);
             listCard.Controls.Add(listLayout);
 
-            LoadTenants(lstTenants);
+            LoadTenants(lstTenants, repository);
 
+            // ---------- Delete tenant ----------
             btnDelete.Click += (s, e) =>
             {
                 if (lstTenants.SelectedItems.Count == 0)
@@ -277,7 +265,8 @@ namespace BoardingHouseGUI
                     return;
                 }
 
-                TenantRow selectedTenant = (TenantRow)lstTenants.SelectedItems[0].Tag;
+                Tenant selectedTenant =
+                    (Tenant)lstTenants.SelectedItems[0].Tag;
 
                 DialogResult answer = MessageBox.Show(
                     "Are you sure you want to delete " + selectedTenant.Name + "?",
@@ -289,17 +278,11 @@ namespace BoardingHouseGUI
 
                 try
                 {
-                    using (MySqlConnection conn = Database.GetConnection())
-                    {
-                        conn.Open();
+                    repository.Deactivate(selectedTenant.Id);
 
-                        MySqlCommand delete = new MySqlCommand(
-                            "UPDATE tenants SET is_active = 0 WHERE tenant_id = @id", conn);
-                        delete.Parameters.AddWithValue("@id", selectedTenant.Id);
-                        delete.ExecuteNonQuery();
-                    }
+                    LoadTenants(lstTenants, repository);
+                    LoadRoomChoices(cboRoom, repository);
 
-                    LoadTenants(lstTenants);
                     MessageBox.Show("Tenant deleted.");
                 }
                 catch (Exception ex)
@@ -308,20 +291,23 @@ namespace BoardingHouseGUI
                 }
             };
 
+            // ---------- Save tenant ----------
             btnSave.Click += (s, e) =>
             {
-                RoomItem room = cboRoom.SelectedItem as RoomItem;
+                Room room = cboRoom.SelectedItem as Room;
 
                 if (txtName.Text.Trim() == "")
                 {
                     MessageBox.Show("Please enter the tenant's name.");
                     return;
                 }
+
                 if (txtContact.Text.Trim() == "")
                 {
                     MessageBox.Show("Please enter a contact number.");
                     return;
                 }
+
                 if (room == null)
                 {
                     MessageBox.Show("Please select a room.");
@@ -330,21 +316,15 @@ namespace BoardingHouseGUI
 
                 try
                 {
-                    using (MySqlConnection conn = Database.GetConnection())
-                    {
-                        conn.Open();
+                    Tenant tenant = new Tenant();
 
-                        MySqlCommand insert = new MySqlCommand(
-                            "INSERT INTO tenants " +
-                            "(full_name, contact_number, room_id, move_in_date, monthly_rent) " +
-                            "VALUES (@name, @contact, @room, @date, @rent)", conn);
-                        insert.Parameters.AddWithValue("@name", txtName.Text.Trim());
-                        insert.Parameters.AddWithValue("@contact", txtContact.Text.Trim());
-                        insert.Parameters.AddWithValue("@room", room.Id);
-                        insert.Parameters.AddWithValue("@date", dtpMoveIn.Value.Date);
-                        insert.Parameters.AddWithValue("@rent", numRent.Value);
-                        insert.ExecuteNonQuery();
-                    }
+                    tenant.Name = txtName.Text.Trim();
+                    tenant.Contact = txtContact.Text.Trim();
+                    tenant.RoomId = room.Id;
+                    tenant.MoveIn = dtpMoveIn.Value.Date;
+                    tenant.Rent = numRent.Value;
+
+                    repository.Add(tenant);
 
                     MessageBox.Show("Tenant added to Room " + room.Number + ".");
 
@@ -356,6 +336,7 @@ namespace BoardingHouseGUI
                 }
             };
 
+            // ---------- Assemble ----------
             body.Controls.Add(formCard, 0, 0);
             body.Controls.Add(listCard, 1, 0);
 
@@ -365,19 +346,23 @@ namespace BoardingHouseGUI
             contentPanel.Controls.Add(root);
         }
 
+        // ---------- Helpers ----------
         static Panel MakeCard()
         {
             Panel card = new Panel();
             card.Dock = DockStyle.Fill;
             card.BackColor = Color.White;
             card.Padding = new Padding(28);
+
             card.Paint += (s, e) =>
             {
                 using (Pen pen = new Pen(Color.FromArgb(222, 229, 225)))
                 {
-                    e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
+                    e.Graphics.DrawRectangle(
+                        pen, 0, 0, card.Width - 1, card.Height - 1);
                 }
             };
+
             return card;
         }
 
@@ -389,6 +374,7 @@ namespace BoardingHouseGUI
             lbl.Font = new Font("Segoe UI Semibold", 10);
             lbl.ForeColor = Color.FromArgb(52, 78, 65);
             lbl.Margin = new Padding(0, 18, 0, 6);
+
             return lbl;
         }
 
@@ -406,38 +392,22 @@ namespace BoardingHouseGUI
             b.BackColor = Color.White;
             b.ForeColor = accent;
             b.Cursor = Cursors.Hand;
+
             return b;
         }
 
-        static void LoadRoomChoices(ComboBox cbo)
+        // Load available rooms into the ComboBox
+        static void LoadRoomChoices(ComboBox cbo, TenantRepository repository)
         {
             cbo.Items.Clear();
 
             try
             {
-                using (MySqlConnection conn = Database.GetConnection())
+                List<Room> rooms = repository.GetAvailableRooms();
+
+                foreach (Room room in rooms)
                 {
-                    conn.Open();
-
-                    string sql =
-                        "SELECT r.room_id, r.room_number, r.monthly_rate FROM rooms r " +
-                        "WHERE r.capacity > (SELECT COUNT(*) FROM tenants t " +
-                        "WHERE t.room_id = r.room_id AND t.is_active = 1) " +
-                        "ORDER BY r.room_number";
-
-                    MySqlCommand cmd = new MySqlCommand(sql, conn);
-
-                    using (MySqlDataReader reader = cmd.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            RoomItem item = new RoomItem();
-                            item.Id = Convert.ToInt32(reader["room_id"]);
-                            item.Number = reader["room_number"].ToString();
-                            item.Rate = Convert.ToDecimal(reader["monthly_rate"]);
-                            cbo.Items.Add(item);
-                        }
-                    }
+                    cbo.Items.Add(room);
                 }
             }
             catch (Exception ex)
@@ -446,46 +416,27 @@ namespace BoardingHouseGUI
             }
         }
 
-        static void LoadTenants(ListView list)
+        // Load active tenants into the ListView
+        static void LoadTenants(ListView list, TenantRepository repository)
         {
             list.Items.Clear();
 
             try
             {
-                using (MySqlConnection conn = Database.GetConnection())
+                List<Tenant> tenants = repository.GetActive();
+
+                foreach (Tenant tenant in tenants)
                 {
-                    conn.Open();
+                    ListViewItem item = new ListViewItem(tenant.Name);
+                    item.Tag = tenant;
 
-                    string sql =
-                        "SELECT t.tenant_id, t.full_name, r.room_number, " +
-                        "t.contact_number, t.monthly_rent, t.move_in_date " +
-                        "FROM tenants t JOIN rooms r ON r.room_id = t.room_id " +
-                        "WHERE t.is_active = 1 " +
-                        "ORDER BY t.full_name";
+                    item.SubItems.Add("Room " + tenant.RoomNumber);
+                    item.SubItems.Add(tenant.Contact);
+                    item.SubItems.Add("₱" + tenant.Rent.ToString("N2"));
+                    item.SubItems.Add(tenant.MoveIn.ToString("MMM dd, yyyy"));
 
-                    MySqlCommand cmd = new MySqlCommand(sql, conn);
-                    using (MySqlDataReader reader = cmd.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            TenantRow t = new TenantRow();
-                            t.Id = Convert.ToInt32(reader["tenant_id"]);
-                            t.Name = reader["full_name"].ToString();
-                            t.Contact = reader["contact_number"].ToString();
-                            t.Rent = Convert.ToDecimal(reader["monthly_rent"]);
-                            t.MoveIn = Convert.ToDateTime(reader["move_in_date"]);
-
-                            ListViewItem item = new ListViewItem(t.Name);
-                            item.Tag = t;
-                            item.SubItems.Add("Room " + reader["room_number"]);
-                            item.SubItems.Add(t.Contact);
-                            item.SubItems.Add("₱" + t.Rent.ToString("N2"));
-                            item.SubItems.Add(t.MoveIn.ToString("MMM dd, yyyy"));
-                            list.Items.Add(item);
-                        }
-                    }
+                    list.Items.Add(item);
                 }
-
             }
             catch (Exception ex)
             {

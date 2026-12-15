@@ -1,29 +1,20 @@
+
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using MySql.Data.MySqlClient;
 
 namespace BoardingHouseGUI
 {
     static class AddRoomPage
     {
-
-        // Stored in each ListView row so we know which room is selected
-        class RoomRow
-        {
-            public int Id;
-            public string Number;
-            public int Capacity;
-            public decimal Rate;
-            public int Occupied;
-        }
-
         public static void Show(Panel contentPanel)
         {
             contentPanel.Controls.Clear();
             contentPanel.BackColor = Color.FromArgb(243, 246, 244);
 
-            // ---------- Root layout: header row + body row ----------
+            RoomRepository repository = new RoomRepository();
+
+            // ---------- Root layout ----------
             TableLayoutPanel root = new TableLayoutPanel();
             root.Dock = DockStyle.Fill;
             root.ColumnCount = 1;
@@ -59,7 +50,7 @@ namespace BoardingHouseGUI
             header.Controls.Add(title);
             header.Controls.Add(subtitle);
 
-            // ---------- Body: form card (left) + list card (right) ----------
+            // ---------- Body ----------
             TableLayoutPanel body = new TableLayoutPanel();
             body.Dock = DockStyle.Fill;
             body.ColumnCount = 2;
@@ -201,7 +192,7 @@ namespace BoardingHouseGUI
             lstRooms.Columns.Add("Monthly Rate", 230);
             lstRooms.Columns.Add("Status", 210);
 
-            // ----- Delete button under the list -----
+            // Delete button
             Button btnDelete = OutlineButton("Delete", Color.FromArgb(185, 60, 60), 160);
             btnDelete.Height = 44;
 
@@ -213,14 +204,13 @@ namespace BoardingHouseGUI
             listButtons.Margin = new Padding(0);
             listButtons.BackColor = Color.White;
             listButtons.Controls.Add(btnDelete);
-            
 
             listLayout.Controls.Add(listHeader, 0, 0);
             listLayout.Controls.Add(lstRooms, 0, 1);
             listLayout.Controls.Add(listButtons, 0, 2);
             listCard.Controls.Add(listLayout);
 
-            LoadRooms(lstRooms);
+            LoadRooms(lstRooms, repository);
 
             // ---------- Delete room ----------
             btnDelete.Click += (s, e) =>
@@ -231,7 +221,7 @@ namespace BoardingHouseGUI
                     return;
                 }
 
-                RoomRow room = (RoomRow)lstRooms.SelectedItems[0].Tag;
+                Room room = (Room)lstRooms.SelectedItems[0].Tag;
 
                 DialogResult answer = MessageBox.Show(
                     "Delete Room " + room.Number + "? This cannot be undone.",
@@ -243,29 +233,14 @@ namespace BoardingHouseGUI
 
                 try
                 {
-                    using (MySqlConnection conn = Database.GetConnection())
+                    if (!repository.Delete(room.Id))
                     {
-                        conn.Open();
-
-                        // Any tenant record (active or moved out) blocks deletion
-                        MySqlCommand check = new MySqlCommand(
-                            "SELECT COUNT(*) FROM tenants WHERE room_id = @id", conn);
-                        check.Parameters.AddWithValue("@id", room.Id);
-
-                        if (Convert.ToInt32(check.ExecuteScalar()) > 0)
-                        {
-                            MessageBox.Show("Room " + room.Number +
-                                " has tenant records linked to it, so it can't be deleted.");
-                            return;
-                        }
-
-                        MySqlCommand delete = new MySqlCommand(
-                            "DELETE FROM rooms WHERE room_id = @id", conn);
-                        delete.Parameters.AddWithValue("@id", room.Id);
-                        delete.ExecuteNonQuery();
+                        MessageBox.Show("Room " + room.Number +
+                            " has tenant records linked to it, so it can't be deleted.");
+                        return;
                     }
 
-                    LoadRooms(lstRooms);
+                    LoadRooms(lstRooms, repository);
                 }
                 catch (Exception ex)
                 {
@@ -283,6 +258,7 @@ namespace BoardingHouseGUI
                     MessageBox.Show("Please enter a room number.");
                     return;
                 }
+
                 if (numRate.Value <= 0)
                 {
                     MessageBox.Show("Monthly rate must be greater than 0.");
@@ -291,34 +267,24 @@ namespace BoardingHouseGUI
 
                 try
                 {
-                    using (MySqlConnection conn = Database.GetConnection())
+                    Room room = new Room();
+                    room.Number = number;
+                    room.Capacity = (int)numCapacity.Value;
+                    room.Rate = numRate.Value;
+
+                    if (!repository.Add(room))
                     {
-                        conn.Open();
-
-                        MySqlCommand check = new MySqlCommand(
-                            "SELECT COUNT(*) FROM rooms WHERE room_number = @number", conn);
-                        check.Parameters.AddWithValue("@number", number);
-
-                        if (Convert.ToInt32(check.ExecuteScalar()) > 0)
-                        {
-                            MessageBox.Show("Room " + number + " already exists.");
-                            return;
-                        }
-
-                        MySqlCommand insert = new MySqlCommand(
-                            "INSERT INTO rooms (room_number, capacity, monthly_rate) " +
-                            "VALUES (@number, @capacity, @rate)", conn);
-                        insert.Parameters.AddWithValue("@number", number);
-                        insert.Parameters.AddWithValue("@capacity", (int)numCapacity.Value);
-                        insert.Parameters.AddWithValue("@rate", numRate.Value);
-                        insert.ExecuteNonQuery();
+                        MessageBox.Show("Room " + number + " already exists.");
+                        return;
                     }
 
                     txtNumber.Clear();
                     numCapacity.Value = 1;
                     numRate.Value = 0;
-                    LoadRooms(lstRooms);
+
+                    LoadRooms(lstRooms, repository);
                     txtNumber.Focus();
+
                     MessageBox.Show("Room added.");
                 }
                 catch (Exception ex)
@@ -327,7 +293,7 @@ namespace BoardingHouseGUI
                 }
             };
 
-            // Press Enter in the room number box to save
+            // Press Enter to save
             txtNumber.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
@@ -392,51 +358,35 @@ namespace BoardingHouseGUI
             return b;
         }
 
-        static void LoadRooms(ListView list)
+        static void LoadRooms(ListView list, RoomRepository repository)
         {
             list.Items.Clear();
 
             try
             {
-                using (MySqlConnection conn = Database.GetConnection())
+                List<Room> rooms = repository.GetAll();
+
+                foreach (Room room in rooms)
                 {
-                    conn.Open();
+                    bool full = room.Occupied >= room.Capacity;
 
-                    string sql =
-                        "SELECT r.room_id, r.room_number, r.capacity, r.monthly_rate, " +
-                        "(SELECT COUNT(*) FROM tenants t " +
-                        " WHERE t.room_id = r.room_id AND t.is_active = 1) AS occupied " +
-                        "FROM rooms r ORDER BY r.room_number";
+                    ListViewItem item = new ListViewItem("Room " + room.Number);
+                    item.Tag = room;
+                    item.UseItemStyleForSubItems = false;
+                    item.SubItems.Add(room.Occupied + " / " + room.Capacity);
+                    item.SubItems.Add("₱" + room.Rate.ToString("N2"));
 
-                    MySqlCommand cmd = new MySqlCommand(sql, conn);
-                    using (MySqlDataReader reader = cmd.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            RoomRow room = new RoomRow();
-                            room.Id = Convert.ToInt32(reader["room_id"]);
-                            room.Number = reader["room_number"].ToString();
-                            room.Capacity = Convert.ToInt32(reader["capacity"]);
-                            room.Rate = Convert.ToDecimal(reader["monthly_rate"]);
-                            room.Occupied = Convert.ToInt32(reader["occupied"]);
+                    ListViewItem.ListViewSubItem status =
+                        item.SubItems.Add(full ? "Full" : "Available");
 
-                            bool full = room.Occupied >= room.Capacity;
+                    status.ForeColor = full
+                        ? Color.FromArgb(185, 60, 60)
+                        : Color.FromArgb(52, 78, 65);
 
-                            ListViewItem item = new ListViewItem("Room " + room.Number);
-                            item.Tag = room;
-                            item.UseItemStyleForSubItems = false;
-                            item.SubItems.Add(room.Occupied + " / " + room.Capacity);
-                            item.SubItems.Add("₱" + room.Rate.ToString("N2"));
+                    status.Font = new Font(list.Font, FontStyle.Bold);
 
-                            ListViewItem.ListViewSubItem status = item.SubItems.Add(full ? "Full" : "Available");
-                            status.ForeColor = full ? Color.FromArgb(185, 60, 60) : Color.FromArgb(52, 78, 65);
-                            status.Font = new Font(list.Font, FontStyle.Bold);
-
-                            list.Items.Add(item);
-                        }
-                    }
+                    list.Items.Add(item);
                 }
-
             }
             catch (Exception ex)
             {
